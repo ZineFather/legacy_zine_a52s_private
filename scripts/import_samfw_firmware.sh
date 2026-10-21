@@ -16,8 +16,12 @@ TARGET_MODEL="SM-A528B"
 TARGET_CSC="BTU"
 TARGET_VERSION="A528BXXSBGYI3/A528BOXMBGYI3/A528BXXSBGYI3/A528BXXSBGYI3"
 
-export SAMFW_PINNED_FIRMWARES="${SOURCE_MODEL}/${SOURCE_CSC}=${SOURCE_VERSION}
+if [[ "$TARGET_SINGLE_SYSTEM_IMAGE" == "self" ]]; then
+    export SAMFW_PINNED_FIRMWARES="${TARGET_MODEL}/${TARGET_CSC}=${TARGET_VERSION}"
+else
+    export SAMFW_PINNED_FIRMWARES="${SOURCE_MODEL}/${SOURCE_CSC}=${SOURCE_VERSION}
 ${TARGET_MODEL}/${TARGET_CSC}=${TARGET_VERSION}"
+fi
 
 verify_archive_members() {
     local zip_path="$1" model="$2" version="$3" csc_version="$4"
@@ -100,10 +104,16 @@ import_one() {
     echo "Imported and verified $label firmware: $model/$csc"
 }
 
-# Extract each package immediately after import. extract_fw removes the Odin package
-# on GitHub Actions after extracting the needed images, reducing peak disk usage.
-import_one "source" "$SOURCE_MODEL" "$SOURCE_CSC" "$SOURCE_VERSION"
-"$SRC_DIR/scripts/extract_fw.sh" --ignore-target
+# Self-based A52s builds use the same firmware as source and target. Import it once;
+# a second import would delete/re-download the same Odin package directory.
+if [[ "$TARGET_SINGLE_SYSTEM_IMAGE" == "self" ]]; then
+    import_one "target/source" "$TARGET_MODEL" "$TARGET_CSC" "$TARGET_VERSION"
+    "$SRC_DIR/scripts/extract_fw.sh" --ignore-source
+else
+    # Extract each package immediately after import to limit peak disk usage.
+    import_one "source" "$SOURCE_MODEL" "$SOURCE_CSC" "$SOURCE_VERSION"
+    "$SRC_DIR/scripts/extract_fw.sh" --ignore-target
 
-import_one "target" "$TARGET_MODEL" "$TARGET_CSC" "$TARGET_VERSION"
-"$SRC_DIR/scripts/extract_fw.sh" --ignore-source
+    import_one "target" "$TARGET_MODEL" "$TARGET_CSC" "$TARGET_VERSION"
+    "$SRC_DIR/scripts/extract_fw.sh" --ignore-source
+fi
