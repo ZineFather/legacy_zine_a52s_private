@@ -84,6 +84,10 @@ EXTRACT_OS_PARTITIONS()
         EXTRACT_FILE_FROM_TAR "$AP_TAR" "super.img" || exit 1
         UNSPARSE_IMAGE "$FW_DIR/${MODEL}_${CSC}/super.img" || exit 1
 
+        # Kernel images were extracted before this function; drop the large AP archive
+        # now that super.img is safely extracted to reduce peak disk use on local builds.
+        rm -f "$AP_TAR"
+
         LOG "- Unpacking super.img..."
 
         STORE_OS_PARTITION_METADATA "$FW_DIR/${MODEL}_${CSC}/super.img"
