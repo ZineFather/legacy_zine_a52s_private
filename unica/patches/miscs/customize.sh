@@ -33,8 +33,7 @@ if [[ "$SOURCE_SUPPORT_CUTOUT_PROTECTION" != "$TARGET_SUPPORT_CUTOUT_PROTECTION"
 fi
 
 # Set custom Display ID prop
-STOCK_PROP="$(GET_PROP "system" "ro.build.display.id")"
-CUSTOM_PROP="${ROM_VERSION} - ${TARGET_CODENAME} [${STOCK_PROP}]"
+CUSTOM_PROP="$ROM_VERSION"
 SET_PROP "system" "ro.build.display.id" "$CUSTOM_PROP"
 # Experimental native/background blur switches. Keep A73 SurfaceFlinger and
 # libgui untouched for ABI safety; unsupported properties are ignored by Android.
