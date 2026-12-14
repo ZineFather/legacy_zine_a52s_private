@@ -1,6 +1,24 @@
 # A52s builds intentionally omit ViPER4AndroidFX-RE and its audio effect library.
 # Other device targets retain the existing module behavior.
 if [[ "$TARGET_CODENAME" == "a52sxq" ]]; then
+    # Remove both this module's paths and any donor-firmware copy of ViPER.
+    # This cleanup is intentionally scoped to A52s; other targets keep legacy behavior.
+    for path in \
+        "$WORK_DIR/system/system/preload/Viper4AndroidFX-RE" \
+        "$WORK_DIR/system/preload/Viper4AndroidFX-RE" \
+        "$WORK_DIR/system/system/app/ViPER4AndroidFX" \
+        "$WORK_DIR/system/system/priv-app/ViPER4AndroidFX" \
+        "$WORK_DIR/product/app/ViPER4AndroidFX" \
+        "$WORK_DIR/product/priv-app/ViPER4AndroidFX"; do
+        rm -rf "$path"
+    done
+    find "$WORK_DIR/system" "$WORK_DIR/product" "$WORK_DIR/vendor" -type f \
+        \( -iname '*viper*.apk' -o -iname '*viper4android*' -o -iname 'libv4a_re.so' \) \
+        -delete 2>/dev/null || true
+    while IFS= read -r -d '' config; do
+        sed -i -E '/viper4android|v4a_re|libv4a_re/Id' "$config"
+    done < <(find "$WORK_DIR/system" "$WORK_DIR/product" "$WORK_DIR/vendor" -type f \
+        \( -iname '*audio_effects*.conf' -o -iname '*audio_effects*.xml' \) -print0 2>/dev/null)
     LOG "- Skipping ViPER4AndroidFX-RE for A52s"
     return 0
 fi
