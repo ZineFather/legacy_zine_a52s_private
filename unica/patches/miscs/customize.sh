@@ -32,9 +32,16 @@ if [[ "$SOURCE_SUPPORT_CUTOUT_PROTECTION" != "$TARGET_SUPPORT_CUTOUT_PROTECTION"
     sed -i "$(sed -n "/config_enableDisplayCutoutProtection/=" "$FTP") c$R" "$FTP"
 fi
 
-# Set custom Display ID prop
-CUSTOM_PROP="$ROM_VERSION"
-SET_PROP "system" "ro.build.display.id" "$CUSTOM_PROP"
+# Preserve the original S23 firmware Build Number and add only a ROM identifier.
+SOURCE_DISPLAY_ID="$(GET_PROP "$FW_DIR/$SOURCE_FIRMWARE_PATH/system/system/build.prop" "ro.build.display.id")"
+if [ -z "$SOURCE_DISPLAY_ID" ]; then
+    SOURCE_DISPLAY_ID="$(GET_PROP "system" "ro.build.display.id")"
+fi
+if [ -z "$SOURCE_DISPLAY_ID" ]; then
+    LOGE "Unable to read the original firmware ro.build.display.id"
+    exit 1
+fi
+SET_PROP "system" "ro.build.display.id" "${SOURCE_DISPLAY_ID} | ZineROM"
 # Experimental native/background blur switches. Keep A73 SurfaceFlinger and
 # libgui untouched for ABI safety; unsupported properties are ignored by Android.
 SET_PROP "system" "persist.sys.unica.nativeblur" "true"
