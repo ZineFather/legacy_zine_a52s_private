@@ -1,3 +1,10 @@
+# A52s builds intentionally omit ViPER4AndroidFX-RE and its audio effect library.
+# Other device targets retain the existing module behavior.
+if [[ "$TARGET_CODENAME" == "a52sxq" ]]; then
+    LOG "- Skipping ViPER4AndroidFX-RE for A52s"
+    return 0
+fi
+
 # https://github.com/WSTxda/ViPERFX_RE/blob/github-actions/module/post-fs-data.sh
 # https://github.com/WSTxda/ViPERFX_RE/blob/github-actions/module/common/install.sh
 

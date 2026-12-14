@@ -32,9 +32,14 @@ if [[ "$SOURCE_SUPPORT_CUTOUT_PROTECTION" != "$TARGET_SUPPORT_CUTOUT_PROTECTION"
     sed -i "$(sed -n "/config_enableDisplayCutoutProtection/=" "$FTP") c$R" "$FTP"
 fi
 
-# Set custom Display ID prop
-CUSTOM_PROP="$ROM_VERSION"
+# Preserve the donor firmware display ID and append one short ROM identifier.
+STOCK_DISPLAY_ID="$(GET_PROP "system" "ro.build.display.id")"
+[ -z "$STOCK_DISPLAY_ID" ] && STOCK_DISPLAY_ID="$ROM_VERSION"
+CUSTOM_PROP="${STOCK_DISPLAY_ID} | ZineROM"
 SET_PROP "system" "ro.build.display.id" "$CUSTOM_PROP"
+# Descriptive metadata for ROM tools and Settings integrations; Rio kernel binary is unchanged.
+SET_PROP "system" "ro.unica.kernel.name" "Zine Kernel Optimized a52sxq"
+SET_PROP "system" "ro.unica.kernel.version" "5.4"
 # Experimental native/background blur switches. Keep A73 SurfaceFlinger and
 # libgui untouched for ABI safety; unsupported properties are ignored by Android.
 SET_PROP "system" "persist.sys.unica.nativeblur" "true"
@@ -46,10 +51,10 @@ SET_PROP "system" "ro.surface_flinger.supports_background_blur" "true"
 {
     echo "on post-fs-data"
     echo "    exec_background -- /system/bin/cmd device_config set_sync_disabled_for_tests persistent"
-    echo "    exec_background -- /system/bin/cmd device_config put activity_manager max_cached_processes 256"
-    echo "    exec_background -- /system/bin/cmd device_config put activity_manager max_phantom_processes 2147483647"
+    echo "    exec_background -- /system/bin/cmd device_config put activity_manager max_cached_processes 128"
+    echo "    exec_background -- /system/bin/cmd device_config put activity_manager max_phantom_processes 32"
     echo "    exec_background -- /system/bin/cmd settings put global settings_enable_monitor_phantom_procs false"
-    echo "    exec_background -- /system/bin/cmd device_config put activity_manager max_empty_time_millis 43200000"
+    echo "    exec_background -- /system/bin/cmd device_config put activity_manager max_empty_time_millis 21600000"
     echo "    exec_background -- /system/bin/cmd"
 } >> "$WORK_DIR/system/system/etc/init/ram_mgmt_fix.rc"
 SET_METADATA "system" "system/etc/init/ram_mgmt_fix.rc" 0 0 644 "u:object_r:system_file:s0"

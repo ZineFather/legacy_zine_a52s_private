@@ -350,7 +350,7 @@ GENERATE_UPDATER_SCRIPT()
         echo    '));'
         if $HAS_SYSTEM; then
             echo -e "\n# Patch partition system\n"
-            echo    'ui_print("Patching system image unconditionally...");'
+            echo    'ui_print("Flashing system image...");'
             echo -n 'show_progress(0.'
             echo -n "$(bc -l <<< "9 - $PARTITION_COUNT")"
             echo    '00000, 0);'
@@ -361,7 +361,7 @@ GENERATE_UPDATER_SCRIPT()
         fi
         if $HAS_VENDOR; then
             echo -e "\n# Patch partition vendor\n"
-            echo    'ui_print("Patching vendor image unconditionally...");'
+            echo    'ui_print("Flashing vendor image...");'
             echo    'show_progress(0.100000, 0);'
             echo -n 'block_image_update(map_partition("vendor"), package_extract_file("vendor.transfer.list"), "'
             echo -n "vendor.new.dat.br"
@@ -370,7 +370,7 @@ GENERATE_UPDATER_SCRIPT()
         fi
         if $HAS_PRODUCT; then
             echo -e "\n# Patch partition product\n"
-            echo    'ui_print("Patching product image unconditionally...");'
+            echo    'ui_print("Flashing product image...");'
             echo    'show_progress(0.100000, 0);'
             echo -n 'block_image_update(map_partition("product"), package_extract_file("product.transfer.list"), "'
             echo -n "product.new.dat.br"
@@ -379,7 +379,7 @@ GENERATE_UPDATER_SCRIPT()
         fi
         if $HAS_SYSTEM_EXT; then
             echo -e "\n# Patch partition system_ext\n"
-            echo    'ui_print("Patching system_ext image unconditionally...");'
+            echo    'ui_print("Flashing system_ext image...");'
             echo    'show_progress(0.100000, 0);'
             echo -n 'block_image_update(map_partition("system_ext"), package_extract_file("system_ext.transfer.list"), "'
             echo -n "system_ext.new.dat.br"
@@ -388,7 +388,7 @@ GENERATE_UPDATER_SCRIPT()
         fi
         if $HAS_ODM; then
             echo -e "\n# Patch partition odm\n"
-            echo    'ui_print("Patching odm image unconditionally...");'
+            echo    'ui_print("Flashing odm image...");'
             echo    'show_progress(0.100000, 0);'
             echo -n 'block_image_update(map_partition("odm"), package_extract_file("odm.transfer.list"), "'
             echo -n "odm.new.dat.br"
@@ -397,7 +397,7 @@ GENERATE_UPDATER_SCRIPT()
         fi
         if $HAS_VENDOR_DLKM; then
             echo -e "\n# Patch partition vendor_dlkm\n"
-            echo    'ui_print("Patching vendor_dlkm image unconditionally...");'
+            echo    'ui_print("Flashing vendor_dlkm image...");'
             echo    'show_progress(0.100000, 0);'
             echo -n 'block_image_update(map_partition("vendor_dlkm"), package_extract_file("vendor_dlkm.transfer.list"), "'
             echo -n "vendor_dlkm.new.dat.br"
@@ -406,7 +406,7 @@ GENERATE_UPDATER_SCRIPT()
         fi
         if $HAS_ODM_DLKM; then
             echo -e "\n# Patch partition odm_dlkm\n"
-            echo    'ui_print("Patching odm_dlkm image unconditionally...");'
+            echo    'ui_print("Flashing odm_dlkm image...");'
             echo    'show_progress(0.100000, 0);'
             echo -n 'block_image_update(map_partition("odm_dlkm"), package_extract_file("odm_dlkm.transfer.list"), "'
             echo -n "odm_dlkm.new.dat.br"
@@ -415,7 +415,7 @@ GENERATE_UPDATER_SCRIPT()
         fi
         if $HAS_SYSTEM_DLKM; then
             echo -e "\n# Patch partition system_dlkm\n"
-            echo    'ui_print("Patching system_dlkm image unconditionally...");'
+            echo    'ui_print("Flashing system_dlkm image...");'
             echo    'show_progress(0.100000, 0);'
             echo -n 'block_image_update(map_partition("system_dlkm"), package_extract_file("system_dlkm.transfer.list"), "'
             echo -n "system_dlkm.new.dat.br"
@@ -424,25 +424,25 @@ GENERATE_UPDATER_SCRIPT()
         fi
         echo -e "\n# --- End patching dynamic partitions ---\n"
         if $HAS_DTBO; then
-            echo    'ui_print("Full Patching dtbo.img img...");'
+            echo    'ui_print("Flashing dtbo.img...");'
             echo -n 'package_extract_file("dtbo.img", "'
             echo -n "$TARGET_BOOT_DEVICE_PATH"
             echo    '/dtbo");'
         fi
         if $HAS_INIT_BOOT; then
-            echo    'ui_print("Full Patching init_boot.img img...");'
+            echo    'ui_print("Flashing init_boot.img...");'
             echo -n 'package_extract_file("init_boot.img", "'
             echo -n "$TARGET_BOOT_DEVICE_PATH"
             echo    '/init_boot");'
         fi
         if $HAS_VENDOR_BOOT; then
-            echo    'ui_print("Full Patching vendor_boot.img img...");'
+            echo    'ui_print("Flashing vendor_boot.img...");'
             echo -n 'package_extract_file("vendor_boot.img", "'
             echo -n "$TARGET_BOOT_DEVICE_PATH"
             echo    '/vendor_boot");'
         fi
         if $HAS_BOOT; then
-            echo    'ui_print("Installing boot image...");'
+            echo    'ui_print("Flashing boot image...");'
             echo -n 'package_extract_file("boot.img", "'
             echo -n "$TARGET_BOOT_DEVICE_PATH"
             echo    '/boot");'
@@ -484,23 +484,8 @@ PRINT_HEADER()
     echo    'ui_print(" ");'
     echo    'ui_print("========================================");'
     echo    'ui_print(" ");'
-    echo    'ui_print("  ███████╗██╗███╗   ██╗███████╗");'
-    echo    'ui_print("  ╚══███╔╝██║████╗  ██║██╔════╝");'
-    echo    'ui_print("    ███╔╝ ██║██╔██╗ ██║█████╗  ");'
-    echo    'ui_print("   ███╔╝  ██║██║╚██╗██║██╔══╝  ");'
-    echo    'ui_print("  ███████╗██║██║ ╚████║███████╗");'
-    echo    'ui_print("  ╚══════╝╚═╝╚═╝  ╚═══╝╚══════╝");'
-    echo    'ui_print(" ");'
-    echo    'ui_print("  ██████╗  ██████╗ ███╗   ███╗ ");'
-    echo    'ui_print("  ██╔══██╗██╔═══██╗████╗ ████║ ");'
-    echo    'ui_print("  ██████╔╝██║   ██║██╔████╔██║ ");'
-    echo    'ui_print("  ██╔══██╗██║   ██║██║╚██╔╝██║ ");'
-    echo    'ui_print("  ██║  ██║╚██████╔╝██║ ╚═╝ ██║ ");'
-    echo    'ui_print("  ╚═╝  ╚═╝ ╚═════╝ ╚═╝     ╚═╝ ");'
-    echo    'ui_print(" ");'
-    printf 'ui_print("          %s");\n' "$ROM_VERSION"
-    echo    'ui_print("             Galaxy A52s 5G");'
-    echo    'ui_print(" ");'
+    echo    'ui_print("        ZineROM 52S");'
+    echo    'ui_print("       by @ZineFather");'
     echo    'ui_print("========================================");'
     echo -n 'ui_print("'
     echo -n "One UI version: $ONEUI_VERSION"
