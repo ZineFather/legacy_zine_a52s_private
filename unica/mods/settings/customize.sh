@@ -19,7 +19,7 @@ method = re.compile(
     r"(?ms)^(?P<header>\.method[^\n]*\bgetFormattedKernelVersion\(\)Ljava/lang/String;[^\n]*\n)"
     r".*?^\.end method(?:\n|$)"
 )
-label = "ZineKernel Optimised EROFS A52sxq 5.4"
+label = "Zine Kernel Optimized"
 total = 0
 
 for smali in apk_dir.rglob("*.smali"):
