@@ -91,7 +91,7 @@ jobs:
       - name: Build dependencies
         run: |
           source ./buildenv.sh ${{ matrix.target }}
-          ./scripts/build_dependencies.sh
+          bash ./scripts/build_dependencies.sh
 
       - name: Download, validate, and extract pinned Samsung firmware
         run: |
@@ -99,14 +99,7 @@ jobs:
           ./scripts/import_samfw_firmware.sh
 
       - name: Prepare generated CI inputs
-        run: |
-          bash ./scripts/internal/prepare_ci_inputs.sh
-          chmod 0755 scripts/internal/build_flashable_zip.sh \
-            scripts/internal/zinerom_update_binary.sh \
-            scripts/internal/verify_kernel_modules.sh \
-            scripts/internal/prepare_zine_kernel_config.sh \
-            target/a52sxq/patches/rio/customize.sh \
-            unica/mods/choidujour/customize.sh
+        run: bash ./scripts/internal/prepare_ci_inputs.sh
 
       - name: Build ROM
         run: |
