@@ -2,6 +2,8 @@ name: Build ZineROM One UI 7 S23 Base (Galaxy A52s 5G)
 
 on:
   workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: write
@@ -62,7 +64,7 @@ jobs:
             p7zip-full jq attr ccache clang ffmpeg golang \
             libbrotli-dev libgtest-dev libprotobuf-dev libunwind-dev libpcre2-dev \
             libzstd-dev lld jq protobuf-compiler pcre2-utils webp \
-            curl xxd patchelf flex bison libarchive-tools build-essential python3.12-venv device-tree-compiler
+            curl xxd patchelf flex bison libarchive-tools build-essential python3.12-venv python3-pil device-tree-compiler
           sudo modprobe erofs 2>/dev/null || true
           sudo modprobe f2fs 2>/dev/null || true
           git config --global user.name "github-actions[bot]"
@@ -96,6 +98,9 @@ jobs:
           source ./buildenv.sh ${{ matrix.target }}
           ./scripts/import_samfw_firmware.sh
 
+      - name: Prepare generated CI inputs
+        run: bash ./scripts/internal/prepare_ci_inputs.sh
+
       - name: Build ROM
         run: |
           source ./buildenv.sh ${{ matrix.target }}
@@ -103,13 +108,17 @@ jobs:
 
       - name: Verify ZIP
         run: |
-          test -s out/ZineROM_OneUI7_A52s_S23.zip
-          sha256sum out/ZineROM_OneUI7_A52s_S23.zip
+          ZIP_PATH="$(find out -maxdepth 1 -type f -name 'ZineROM_OneUI7_A52s*.zip' | sort | head -n1)"
+          test -n "$ZIP_PATH"
+          test -s "$ZIP_PATH"
+          echo "ZIP_PATH=$ZIP_PATH" >> "$GITHUB_ENV"
+          echo "ZIP_NAME=$(basename "$ZIP_PATH")" >> "$GITHUB_ENV"
+          sha256sum "$ZIP_PATH"
 
       - name: Publish public GoFile download
         run: |
           curl --fail --retry 5 --retry-all-errors --retry-delay 10 \
-            -F "file=@out/ZineROM_OneUI7_A52s_S23.zip;filename=ZineROM_OneUI7_A52s_S23.zip" \
+            -F "file=@$ZIP_PATH;filename=$ZIP_NAME" \
             https://upload.gofile.io/uploadfile \
             --output /tmp/gofile-response.json
           URL="$(jq -r '.data.downloadPage // .data.page // empty' /tmp/gofile-response.json)"
@@ -120,8 +129,8 @@ jobs:
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
-          name: ZineROM_OneUI7_A52s_S23-${{ github.run_number }}
-          path: out/ZineROM_OneUI7_A52s_S23.zip
+          name: ZineROM_OneUI7_A52s-${{ github.run_number }}
+          path: out/ZineROM_OneUI7_A52s*.zip
           if-no-files-found: error
           retention-days: 90
 
@@ -130,7 +139,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="zinerom-oneui7-a52sxq-${GITHUB_RUN_NUMBER}"
-          if ! gh release create "$TAG" out/ZineROM_OneUI7_A52s_S23.zip \
+          if ! gh release create "$TAG" "$ZIP_PATH" \
             --repo "$GITHUB_REPOSITORY" \
             --title "ZineROM One UI 7 S23 Base [a52sxq]" \
             --notes "Experimental test build for Samsung Galaxy A52s 5G (SM-A528B, codename a52sxq). Base: Galaxy S23 (SM-S911B) One UI 7 QSSI. This has not been tested on physical hardware and is not confirmed to boot. Do not flash on other models. Keep a tested stock firmware package and recovery/Download Mode access available." \
