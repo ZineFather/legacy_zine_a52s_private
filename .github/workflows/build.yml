@@ -102,6 +102,11 @@ jobs:
       - name: Prepare generated CI inputs
         run: bash ./scripts/internal/prepare_ci_inputs.sh
 
+      - name: Restore executable permissions
+        run: |
+          chmod 0755 external/make.sh scripts/make_rom.sh scripts/internal/*.sh \
+            target/a52sxq/patches/rio/customize.sh unica/mods/choidujour/customize.sh
+
       - name: Build ROM
         run: |
           source ./buildenv.sh ${{ matrix.target }}
