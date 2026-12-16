@@ -15,5 +15,5 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-ROM_VERSION="ZineROM One UI 7 S23 Base A52s"
+ROM_VERSION="ZineROM OneUI 7"
 ROM_CODENAME="ZineROM"

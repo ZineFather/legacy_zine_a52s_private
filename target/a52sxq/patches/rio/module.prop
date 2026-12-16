@@ -1,4 +1,4 @@
-id=rio
-name=RIO Kernel
-author=utkustnr
-description=Replace stock kernel with upstreamed, experimental RIO kernel based on QCOM SM8350.
+id=zine_kernel_a52sxq
+name=Zine Kernel Optimized
+author=@ZineFather
+description=Zine Kernel Optimized for Galaxy A52s 5G (Rio 5.4.290 base, release string rebranded at kernel level).
