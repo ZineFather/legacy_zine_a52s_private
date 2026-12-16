@@ -2,6 +2,7 @@ SKIPUNZIP=1
 
 SET_PROP "system" "ro.unica.version" "$ROM_VERSION"
 SET_PROP "system" "ro.unica.codename" "$ROM_CODENAME"
+SET_PROP "system" "ro.zinerom.version" "$ROM_VERSION"
 
 if $ROM_IS_OFFICIAL; then
     SET_PROP "system" "ro.unica.timestamp" "$ROM_BUILD_TIMESTAMP"

@@ -82,8 +82,9 @@ Before starting, your device's bootloader must be completely unlocked.
 
 Stay updated with the latest changelogs, build announcements, and active support by joining our community channels:
 
-* 📱 **ZineROM Channel:** [Join Here](https://t.me/customromguy)
-* 💬 **ZineROM Group:** [Join Here](https://t.me/customromguy)
+* 📱 **Official ZineROM Updates Channel:** [Join Here](https://t.me/zineromupdates)
+* 💬 **Official ZineROM Telegram Group:** [Join Here](https://t.me/ZineROMProject)
+* 🛠️ **A52s Support Group:** [Join Here](https://t.me/ZineROMProject/3)
 
 ---
 

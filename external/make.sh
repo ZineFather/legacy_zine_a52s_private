@@ -257,7 +257,8 @@ if $MAGISKBOOT; then
     esac
     MAGISKBOOT_TMP="$(mktemp -d)"
     MAGISKBOOT_CMDS=(
-        "curl -L -s -o \"magisk.apk\" \"$(curl -s https://api.github.com/repos/topjohnwu/Magisk/releases/latest | jq -r ".assets[] | .browser_download_url" | grep "/Magisk-")\""
+        "curl --fail --location -s -o \"magisk.apk\" \"https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk\""
+        "echo \"89cefac0a318afa39fb3880c45c87b036c05bc1ebf02a7a715b7f8d7c26ac6e7  magisk.apk\" | sha256sum --check --status"
         "unzip -q -j \"magisk.apk\" \"lib/$ARCH/libmagiskboot.so\""
         "mv \"libmagiskboot.so\" \"$TOOLS_DIR/bin/magiskboot\""
         "chmod +x \"$TOOLS_DIR/bin/magiskboot\""

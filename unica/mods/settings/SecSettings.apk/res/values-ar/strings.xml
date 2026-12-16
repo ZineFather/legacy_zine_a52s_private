@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zinerom_settings_title">إعدادات ZineROM</string>
+    <string name="zinerom_about_title">حول ZineROM</string>
+    <string name="zinerom_about_summary">معلومات المشروع والروم والجهاز والكيرنل</string>
+    <string name="zinerom_about_category">حول</string>
+    <string name="zinerom_info_category">معلومات الجهاز</string>
+    <string name="zinerom_links_category">روابط المشروع</string>
+    <string name="zinerom_project_title">المشروع</string>
+    <string name="zinerom_project_value">ZineROM</string>
+    <string name="zinerom_rom_title">الروم</string>
+    <string name="zinerom_rom_value">ZineROM OneUI 7</string>
+    <string name="zinerom_device_title">الجهاز</string>
+    <string name="zinerom_device_value">سامسونج جالاكسي A52s 5G</string>
+    <string name="zinerom_developer_title">المطور</string>
+    <string name="zinerom_developer_value">@ZineFather</string>
+    <string name="zinerom_rom_version_title">إصدار الروم</string>
+    <string name="zinerom_android_version_title">إصدار أندرويد</string>
+    <string name="zinerom_oneui_version_title">إصدار One UI</string>
+    <string name="zinerom_build_number_title">رقم البناء</string>
+    <string name="zinerom_security_patch_title">تحديث الأمان</string>
+    <string name="zinerom_kernel_info_title">معلومات الكيرنل</string>
+    <string name="zinerom_kernel_name_title">اسم الكيرنل</string>
+    <string name="zinerom_kernel_version_title">إصدار الكيرنل</string>
+    <string name="zinerom_device_model_title">طراز الجهاز</string>
+    <string name="zinerom_support_group_title">مجموعة الدعم A52s</string>
+    <string name="zinerom_support_group_summary">افتح مجموعة دعم A52s</string>
+    <string name="zinerom_telegram_group_title">مجموعة ZineROM الرسمية على تيليجرام</string>
+    <string name="zinerom_telegram_group_summary">افتح مجموعة ZineROM الرسمية على تيليجرام</string>
+    <string name="zinerom_updates_channel_title">قناة تيليجرام — تحديثات ZineROM الرسمية</string>
+    <string name="zinerom_updates_channel_summary">افتح قناة تحديثات ZineROM الرسمية على تيليجرام</string>
+    <string name="zinerom_report_bug_title">الإبلاغ عن مشكلة</string>
+    <string name="zinerom_report_bug_summary">افتح صفحة الإبلاغ عن المشكلات</string>
+    <string name="zinerom_banner_subtitle">OneUI 7 • جالاكسي A52s 5G</string>
+    <string name="zinerom_logo_desc">شعار ZineROM</string>
+    <string name="zinerom_banner_desc">لافتة ZineROM</string>
+    <string name="zinerom_landscape_desc">خلفية ZineROM</string>
+    <string name="zinerom_unknown">غير معروف</string>
+</resources>

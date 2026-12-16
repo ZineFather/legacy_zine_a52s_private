@@ -1,0 +1,9 @@
+Magisk is developed by topjohnwu and contributors.
+Source: https://github.com/topjohnwu/Magisk
+License: GNU General Public License v3.0 (GPL-3.0)
+License text: https://www.gnu.org/licenses/gpl-3.0.txt
+
+This package includes the official Magisk v31.1 APK and its arm64-v8a
+boot-patching binaries (magiskboot, magisk, magiskinit, init-ld) without
+modification. The Magisk app and binaries remain under their original
+GPL-3.0 license.
