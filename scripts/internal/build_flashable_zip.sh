@@ -29,10 +29,10 @@ TMP_DIR="$OUT_DIR/zip"
 ZIP_FILE_SUFFIX="-sign.zip"
 ! $ROM_IS_OFFICIAL && ZIP_FILE_SUFFIX=".zip"
 
-ZIP_FILE_NAME="ZineROM_OneUI7_A52s_S23${ZIP_FILE_SUFFIX}"
+ZIP_FILE_NAME="ZineROM_OneUI7_A52s${ZIP_FILE_SUFFIX}"
 while [ -f "$OUT_DIR/$ZIP_FILE_NAME" ]; do
     INCREMENTAL=$((INCREMENTAL + 1))
-    ZIP_FILE_NAME="ZineROM_OneUI7_A52s_S23-${INCREMENTAL}${ZIP_FILE_SUFFIX}"
+    ZIP_FILE_NAME="ZineROM_OneUI7_A52s-${INCREMENTAL}${ZIP_FILE_SUFFIX}"
 done
 
 PRIVATE_KEY_PATH="$SRC_DIR/security/"
@@ -235,6 +235,133 @@ GENERATE_OP_LIST()
         LOGE "OS size ($OCCUPIED_SPACE) is bigger than the target group size ($TARGET_SUPER_GROUP_SIZE)"
         exit 1
     fi
+}
+
+GENERATE_ZINEROM_INSTALL_CONFIG()
+{
+    local CONF_FILE="$TMP_DIR/META-INF/zinerom_install.conf"
+    local ONEUI_VERSION
+    local ONEUI_MAJOR
+    local EXPECTED_CRYPTO_TYPE
+    local EXPECTED_CRYPTO_STATE
+    local TARGET_MODELS
+    local VALUE
+
+    mkdir -p "$(dirname "$CONF_FILE")"
+    : > "$CONF_FILE"
+
+    CONF_WRITE()
+    {
+        local KEY="$1"
+        local VALUE="$2"
+        case "$VALUE" in
+            *"'"*|*$'\n'*)
+                LOGE "Unsafe character in ZineROM installer config value for $KEY"
+                exit 1
+                ;;
+        esac
+        echo "${KEY}='${VALUE}'" >> "$CONF_FILE"
+    }
+
+    ONEUI_VERSION="$(GET_PROP "system" "ro.build.version.oneui")"
+    [ -n "$ONEUI_VERSION" ] || ONEUI_VERSION="70000"
+    if [[ "$ONEUI_VERSION" =~ ^[0-9]+$ ]]; then
+        if [ "$ONEUI_VERSION" -ge 1000 ]; then
+            ONEUI_MAJOR=$((ONEUI_VERSION / 10000))
+        else
+            ONEUI_MAJOR="$ONEUI_VERSION"
+        fi
+    else
+        ONEUI_MAJOR="7"
+    fi
+
+    EXPECTED_CRYPTO_TYPE="$(GET_PROP "vendor" "ro.crypto.type")"
+    [ -n "$EXPECTED_CRYPTO_TYPE" ] || EXPECTED_CRYPTO_TYPE="$(GET_PROP "system" "ro.crypto.type")"
+    [ -n "$EXPECTED_CRYPTO_TYPE" ] || EXPECTED_CRYPTO_TYPE="file"
+    EXPECTED_CRYPTO_STATE="$(GET_PROP "vendor" "ro.crypto.state")"
+    [ -n "$EXPECTED_CRYPTO_STATE" ] || EXPECTED_CRYPTO_STATE="$(GET_PROP "system" "ro.crypto.state")"
+    [ -n "$EXPECTED_CRYPTO_STATE" ] || EXPECTED_CRYPTO_STATE="encrypted"
+
+    TARGET_MODELS="${TARGET_ASSERT_MODEL//:/ }"
+    [ -n "$TARGET_MODELS" ] || TARGET_MODELS="${TARGET_FIRMWARE%%/*}"
+    [ -n "$TARGET_MODELS" ] || TARGET_MODELS="SM-A528B"
+
+    CONF_WRITE ROM_VERSION "$ROM_VERSION"
+    CONF_WRITE TARGET_CODENAME "$TARGET_CODENAME"
+    CONF_WRITE TARGET_MODELS "$TARGET_MODELS"
+    CONF_WRITE TARGET_FIRMWARE "$TARGET_FIRMWARE"
+    CONF_WRITE TARGET_FINGERPRINT "$TARGET_FINGERPRINT"
+    CONF_WRITE SOURCE_FINGERPRINT "$SOURCE_FINGERPRINT"
+    CONF_WRITE ONEUI_VERSION "$ONEUI_VERSION"
+    CONF_WRITE ONEUI_MAJOR "$ONEUI_MAJOR"
+    CONF_WRITE EXPECTED_CRYPTO_TYPE "$EXPECTED_CRYPTO_TYPE"
+    CONF_WRITE EXPECTED_CRYPTO_STATE "$EXPECTED_CRYPTO_STATE"
+    CONF_WRITE SUPER_PARTITION_SIZE "$TARGET_SUPER_PARTITION_SIZE"
+    CONF_WRITE SUPER_GROUP_SIZE "$TARGET_SUPER_GROUP_SIZE"
+    CONF_WRITE BOOT_DEVICE_PATH "${TARGET_BOOT_DEVICE_PATH:-/dev/block/bootdevice/by-name}"
+    CONF_WRITE KERNEL_RELEASE "5.4.290-Zine-Kernel-Optimized-@ZineFather-7"
+    CONF_WRITE KERNEL_VERMAGIC "5.4.290-Zine-Kernel-Optimized-@ZineFather-7 SMP preempt mod_unload modversions aarch64"
+    CONF_WRITE MAGISK_VERSION "31.1"
+}
+
+INCLUDE_ROOT_ASSETS()
+{
+    local ROOT_SRC="$SRC_DIR/root-optional"
+    local MAGISK_SHA256="89cefac0a318afa39fb3880c45c87b036c05bc1ebf02a7a715b7f8d7c26ac6e7"
+    local f
+
+    if [ ! -s "$ROOT_SRC/Magisk-v31.1.apk" ] || [ ! -d "$ROOT_SRC/assets" ]; then
+        LOGE "Optional root assets are missing from $ROOT_SRC"
+        exit 1
+    fi
+
+    printf '%s  %s\n' "$MAGISK_SHA256" "$ROOT_SRC/Magisk-v31.1.apk" | sha256sum --check --status || {
+        LOGE "Official Magisk v31.1 APK checksum mismatch"
+        exit 1
+    }
+
+    for f in assets/boot_patch.sh assets/util_functions.sh assets/magiskboot \
+            assets/magisk assets/magiskinit assets/init-ld; do
+        if [ ! -s "$ROOT_SRC/$f" ]; then
+            LOGE "Missing optional root asset: $f"
+            exit 1
+        fi
+    done
+
+    # Prove the locally packaged assets are the official Magisk v31.1 files.
+    unzip -p "$ROOT_SRC/Magisk-v31.1.apk" assets/boot_patch.sh | cmp -s - "$ROOT_SRC/assets/boot_patch.sh" || {
+        LOGE "Packaged boot_patch.sh does not match Magisk v31.1 APK"
+        exit 1
+    }
+    unzip -p "$ROOT_SRC/Magisk-v31.1.apk" assets/util_functions.sh | cmp -s - "$ROOT_SRC/assets/util_functions.sh" || {
+        LOGE "Packaged util_functions.sh does not match Magisk v31.1 APK"
+        exit 1
+    }
+    unzip -p "$ROOT_SRC/Magisk-v31.1.apk" lib/arm64-v8a/libmagiskboot.so | cmp -s - "$ROOT_SRC/assets/magiskboot" || {
+        LOGE "Packaged magiskboot does not match Magisk v31.1 APK"
+        exit 1
+    }
+    unzip -p "$ROOT_SRC/Magisk-v31.1.apk" lib/arm64-v8a/libmagisk.so | cmp -s - "$ROOT_SRC/assets/magisk" || {
+        LOGE "Packaged magisk does not match Magisk v31.1 APK"
+        exit 1
+    }
+    unzip -p "$ROOT_SRC/Magisk-v31.1.apk" lib/arm64-v8a/libmagiskinit.so | cmp -s - "$ROOT_SRC/assets/magiskinit" || {
+        LOGE "Packaged magiskinit does not match Magisk v31.1 APK"
+        exit 1
+    }
+    unzip -p "$ROOT_SRC/Magisk-v31.1.apk" lib/arm64-v8a/libinit-ld.so | cmp -s - "$ROOT_SRC/assets/init-ld" || {
+        LOGE "Packaged init-ld does not match Magisk v31.1 APK"
+        exit 1
+    }
+    LOG "- Verified bundled Magisk assets against official v31.1 APK"
+
+    mkdir -p "$TMP_DIR/root"
+    cp -a "$ROOT_SRC/assets" "$TMP_DIR/root/assets"
+    cp -a "$ROOT_SRC/Magisk-v31.1.apk" "$TMP_DIR/root/Magisk-v31.1.apk"
+    [ -f "$ROOT_SRC/LICENSE_Magisk.txt" ] && cp -a "$ROOT_SRC/LICENSE_Magisk.txt" "$TMP_DIR/root/LICENSE_Magisk.txt"
+    chmod 0755 "$TMP_DIR/root/assets/boot_patch.sh" \
+        "$TMP_DIR/root/assets/magiskboot" "$TMP_DIR/root/assets/magisk" \
+        "$TMP_DIR/root/assets/magiskinit"
 }
 
 GENERATE_OTA_METADATA()
@@ -460,16 +587,10 @@ GENERATE_UPDATER_SCRIPT()
 
 PRINT_HEADER()
 {
-    local VERSION_INFO
-    local SIDE_PADDING
     local ONEUI_VERSION
     local MAJOR
     local MINOR
     local PATCH
-
-    VERSION_INFO="$ROM_VERSION for $TARGET_NAME"
-    SIDE_PADDING="$(bc -l <<< "scale=0; (49 - ${#VERSION_INFO}) / 2")"
-    [ "$SIDE_PADDING" -lt 1 ] && SIDE_PADDING=1
 
     ONEUI_VERSION="$(GET_PROP "system" "ro.build.version.oneui")"
     MAJOR=$(bc -l <<< "scale=0; $ONEUI_VERSION / 10000")
@@ -498,18 +619,12 @@ PRINT_HEADER()
     echo    'ui_print("  ██║  ██║╚██████╔╝██║ ╚═╝ ██║ ");'
     echo    'ui_print("  ╚═╝  ╚═╝ ╚═════╝ ╚═╝     ╚═╝ ");'
     echo    'ui_print(" ");'
-    printf 'ui_print("          %s");\n' "$ROM_VERSION"
-    echo    'ui_print("             Galaxy A52s 5G");'
+    echo    'ui_print("ZineROM OneUI 7 For A52s");'
+    echo    'ui_print("By @ZineFather");'
     echo    'ui_print(" ");'
     echo    'ui_print("========================================");'
     echo -n 'ui_print("'
     echo -n "One UI version: $ONEUI_VERSION"
-    echo    '");'
-    echo -n 'ui_print("'
-    echo -n "Source: $SOURCE_FINGERPRINT"
-    echo    '");'
-    echo -n 'ui_print("'
-    echo -n "Target: $TARGET_FINGERPRINT"
     echo    '");'
     echo    'ui_print("****************************************");'
     echo    'ui_print(" ");'
@@ -545,7 +660,9 @@ SIGN_IMAGE_WITH_AVB()
 
 [ -d "$TMP_DIR" ] && rm -rf "$TMP_DIR"
 mkdir -p "$TMP_DIR/META-INF/com/google/android"
-cp -a "$SRC_DIR/prebuilts/bootable/deprecated-ota/updater" "$TMP_DIR/META-INF/com/google/android/update-binary"
+cp -a "$SRC_DIR/prebuilts/bootable/deprecated-ota/updater" "$TMP_DIR/META-INF/com/google/android/updater"
+cp -a "$SRC_DIR/scripts/internal/zinerom_update_binary.sh" "$TMP_DIR/META-INF/com/google/android/update-binary"
+chmod 0755 "$TMP_DIR/META-INF/com/google/android/updater" "$TMP_DIR/META-INF/com/google/android/update-binary"
 
 LOG_STEP_IN "- Building OS partitions"
 while IFS= read -r f; do
@@ -605,6 +722,12 @@ GENERATE_BUILD_INFO
 
 LOG "- Generating OTA metadata"
 GENERATE_OTA_METADATA
+
+LOG "- Generating ZineROM installer configuration"
+GENERATE_ZINEROM_INSTALL_CONFIG
+
+LOG "- Including optional Magisk root assets"
+INCLUDE_ROOT_ASSETS
 
 LOG "- Creating zip"
 CREATE_ROM_ZIP
