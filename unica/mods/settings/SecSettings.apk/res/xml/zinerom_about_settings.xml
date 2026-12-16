@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:settings="http://schemas.android.com/apk/res-auto"
+    android:title="@string/zinerom_about_title">
+    <com.android.settingslib.widget.LayoutPreference
+        android:key="zinerom_about_header"
+        android:layout="@layout/zinerom_about_header"
+        android:selectable="false" />
+    <PreferenceCategory android:title="@string/zinerom_about_category">
+        <Preference
+            android:key="zinerom_project"
+            android:title="@string/zinerom_project_title"
+            android:summary="@string/zinerom_project_value" />
+        <Preference
+            android:key="zinerom_rom"
+            android:title="@string/zinerom_rom_title"
+            android:summary="@string/zinerom_rom_value" />
+        <Preference
+            android:key="zinerom_device"
+            android:title="@string/zinerom_device_title"
+            android:summary="@string/zinerom_device_value" />
+        <Preference
+            android:key="zinerom_developer"
+            android:title="@string/zinerom_developer_title"
+            android:summary="@string/zinerom_developer_value" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/zinerom_info_category">
+        <Preference
+            android:key="zinerom_rom_version"
+            android:title="@string/zinerom_rom_version_title"
+            android:summary="@string/zinerom_unknown" />
+        <Preference
+            android:key="zinerom_android_version"
+            android:title="@string/zinerom_android_version_title"
+            android:summary="@string/zinerom_unknown" />
+        <Preference
+            android:key="zinerom_oneui_version"
+            android:title="@string/zinerom_oneui_version_title"
+            android:summary="@string/zinerom_unknown" />
+        <Preference
+            android:key="zinerom_build_number"
+            android:title="@string/zinerom_build_number_title"
+            android:summary="@string/zinerom_unknown" />
+        <Preference
+            android:key="zinerom_security_patch"
+            android:title="@string/zinerom_security_patch_title"
+            android:summary="@string/zinerom_unknown" />
+        <Preference
+            android:key="zinerom_device_model"
+            android:title="@string/zinerom_device_model_title"
+            android:summary="@string/zinerom_unknown" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/zinerom_kernel_info_title">
+        <Preference
+            android:key="zinerom_kernel_name"
+            android:title="@string/zinerom_kernel_name_title"
+            android:summary="@string/zinerom_unknown" />
+        <Preference
+            android:key="zinerom_kernel_version"
+            android:title="@string/zinerom_kernel_version_title"
+            android:summary="@string/zinerom_unknown" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/zinerom_links_category">
+        <Preference
+            android:key="zinerom_support_group"
+            android:title="@string/zinerom_support_group_title"
+            android:summary="@string/zinerom_support_group_summary" />
+        <Preference
+            android:key="zinerom_telegram_group"
+            android:title="@string/zinerom_telegram_group_title"
+            android:summary="@string/zinerom_telegram_group_summary" />
+        <Preference
+            android:key="zinerom_updates_channel"
+            android:title="@string/zinerom_updates_channel_title"
+            android:summary="@string/zinerom_updates_channel_summary" />
+        <Preference
+            android:key="zinerom_report_bug"
+            android:title="@string/zinerom_report_bug_title"
+            android:summary="@string/zinerom_report_bug_summary" />
+    </PreferenceCategory>
+</PreferenceScreen>

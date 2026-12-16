@@ -1,4 +1,4 @@
 id=settings
-name=Settings app mods
-author=salvogiangri
-description=Adds UN1CA Settings and additional mods.
+name=ZineROM Settings
+author=@ZineFather
+description=Adds the ZineROM Settings homepage banner and About ZineROM page with dynamic device information, project links, and Arabic/English localization.
