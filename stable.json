@@ -1,32 +1,32 @@
 {
   "schema": 1,
-  "version": "17",
+  "version": "18",
   "build_date": "2026-12-17",
   "name": "ZineROM OneUI 7",
   "filename": "ZineROM_OneUI7_A52s.zip",
-  "size": 5340893342,
-  "sha256": "9398979a69ffb76a4c183f68c8e31bb48a40e96954abd5c16c49f762ef845d0f",
-  "changelog": "ZineROM OneUI 7 build 17",
-  "release_tag": "zinerom-ota-17",
-  "release_url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/tag/zinerom-ota-17",
+  "size": 5341658371,
+  "sha256": "2fa5f191dcf6f541120beaf0101be9476cb06fb200177dae3dfe8d45957e32e6",
+  "changelog": "ZineROM OneUI 7 build 18",
+  "release_tag": "zinerom-ota-18",
+  "release_url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/tag/zinerom-ota-18",
   "parts": [
     {
       "name": "part-00",
-      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-17/part-00",
+      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-18/part-00",
       "size": 1887436800,
-      "sha256": "f9c4fb73caf46680aa74a72af3bee5b35cf0f28c76097bffa2697e94c29fb82a"
+      "sha256": "f43bb45f6aab0a58398f261f306934e4cc8fdf5ad15898e57fdb3642eee8b609"
     },
     {
       "name": "part-01",
-      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-17/part-01",
+      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-18/part-01",
       "size": 1887436800,
-      "sha256": "317c397554c6cb002d0713c9837e4c70c2c846807fb4233a87ede0b18a668b53"
+      "sha256": "409b3f647bf47802dd971d08ca6112d708387df3a427fd9217b2102f9d050bb8"
     },
     {
       "name": "part-02",
-      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-17/part-02",
-      "size": 1566019742,
-      "sha256": "405a86ccca372063a4dd16a4489dfde2136929db08f7834c3bb3d5070f52c907"
+      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-18/part-02",
+      "size": 1566784771,
+      "sha256": "0aba1753da1025067f9828fc49f1e3aa2dfc3558158e76dab9cd4dc07d93babe"
     }
   ]
 }
