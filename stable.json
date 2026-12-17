@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "version": "17",
+  "build_date": "2026-12-17",
+  "name": "ZineROM OneUI 7",
+  "filename": "ZineROM_OneUI7_A52s.zip",
+  "size": 5340893342,
+  "sha256": "9398979a69ffb76a4c183f68c8e31bb48a40e96954abd5c16c49f762ef845d0f",
+  "changelog": "ZineROM OneUI 7 build 17",
+  "release_tag": "zinerom-ota-17",
+  "release_url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/tag/zinerom-ota-17",
+  "parts": [
+    {
+      "name": "part-00",
+      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-17/part-00",
+      "size": 1887436800,
+      "sha256": "f9c4fb73caf46680aa74a72af3bee5b35cf0f28c76097bffa2697e94c29fb82a"
+    },
+    {
+      "name": "part-01",
+      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-17/part-01",
+      "size": 1887436800,
+      "sha256": "317c397554c6cb002d0713c9837e4c70c2c846807fb4233a87ede0b18a668b53"
+    },
+    {
+      "name": "part-02",
+      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-17/part-02",
+      "size": 1566019742,
+      "sha256": "405a86ccca372063a4dd16a4489dfde2136929db08f7834c3bb3d5070f52c907"
+    }
+  ]
+}
