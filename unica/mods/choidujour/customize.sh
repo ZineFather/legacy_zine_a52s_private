@@ -3,6 +3,8 @@ SKIPUNZIP=1
 SET_PROP "system" "ro.unica.version" "$ROM_VERSION"
 SET_PROP "system" "ro.unica.codename" "$ROM_CODENAME"
 SET_PROP "system" "ro.zinerom.version" "$ROM_VERSION"
+ROM_BUILD_NUMBER="${ROM_BUILD_NUMBER:-${ZINEROM_BUILD_NUMBER:-${GITHUB_RUN_NUMBER:-$(date +%Y%m%d)}}}"
+SET_PROP "system" "ro.zinerom.build" "$ROM_BUILD_NUMBER"
 
 if $ROM_IS_OFFICIAL; then
     SET_PROP "system" "ro.unica.timestamp" "$ROM_BUILD_TIMESTAMP"

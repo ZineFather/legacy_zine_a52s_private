@@ -60,6 +60,13 @@
             android:title="@string/zinerom_kernel_version_title"
             android:summary="@string/zinerom_unknown" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/zinerom_updates_category">
+        <Preference
+            android:key="zinerom_ota"
+            android:title="@string/zinerom_ota_title"
+            android:summary="@string/zinerom_ota_summary"
+            android:fragment="com.zinerom.settings.ZineRomOtaFragment" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/zinerom_links_category">
         <Preference
             android:key="zinerom_support_group"
