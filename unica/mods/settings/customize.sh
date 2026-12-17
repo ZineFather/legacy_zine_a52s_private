@@ -29,8 +29,14 @@ new_files = [
     "res/layout/zinerom_settings_header.xml",
     "res/layout/zinerom_about_header.xml",
     "res/xml/zinerom_about_settings.xml",
+    "res/xml/zinerom_ota_settings.xml",
     "smali_classes3/com/zinerom/settings/ZineRomAboutFragment.smali",
 ]
+ota_smali = sorted((mod / "smali_classes3/com/zinerom/settings").glob("ZineRomOtaFragment*.smali"))
+if not ota_smali:
+    raise SystemExit("Missing ZineROM OTA fragment smali files")
+for f in ota_smali:
+    new_files.append(str(f.relative_to(mod)))
 for rel in new_files:
     src = mod / rel
     if not src.is_file():
@@ -39,6 +45,19 @@ for rel in new_files:
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dst)
     print(f"Added {rel}")
+
+# Assemble the main OTA fragment smali from its committed parts.
+ota_dir = mod / "smali_classes3/com/zinerom/settings"
+main_smali = apk / "smali_classes3/com/zinerom/settings/ZineRomOtaFragment.smali"
+if not main_smali.is_file():
+    parts = sorted(ota_dir.glob("ZineRomOtaFragment.smali.part*"))
+    if not parts:
+        raise SystemExit("Missing ZineROM OTA fragment smali parts")
+    main_smali.parent.mkdir(parents=True, exist_ok=True)
+    with main_smali.open("wb") as out:
+        for part in parts:
+            out.write(part.read_bytes())
+    print(f"Assembled {main_smali.relative_to(apk)} from {len(parts)} parts")
 
 # Merge EN/AR strings into the decoded SecSettings resources.
 def merge_strings(src_xml, dst_xml):
@@ -107,6 +126,41 @@ if "zinerom_about" not in top_text:
 else:
     print(f"ZineROM homepage banner already present in {top_xml.relative_to(apk)}")
 
+# Add the Software Updates entry to the main Settings homepage.
+if "zinerom_ota_home" not in top_text:
+    ota_entry = (
+        '    <Preference\n'
+        '        android:key="zinerom_ota_home"\n'
+        '        android:title="@string/zinerom_ota_title"\n'
+        '        android:summary="@string/zinerom_ota_summary"\n'
+        '        android:fragment="com.zinerom.settings.ZineRomOtaFragment"\n'
+        '        android:selectable="true"\n'
+        '        android:order="-9999" />\n'
+    )
+    match = re.search(r'<PreferenceScreen\b[^>]*>', top_text, re.S)
+    if not match:
+        raise SystemExit(f"No PreferenceScreen root in {top_xml.name}")
+    top_text = top_text[:match.end()] + "\n" + ota_entry + top_text[match.end():]
+    top_xml.write_text(top_text, encoding="utf-8")
+    print(f"Inserted ZineROM Software Updates entry into {top_xml.relative_to(apk)}")
+else:
+    print(f"ZineROM Software Updates entry already present in {top_xml.relative_to(apk)}")
+
+# Make sure the Settings app can reach the OTA manifest over HTTPS.
+manifest_xml = apk / "AndroidManifest.xml"
+if manifest_xml.is_file():
+    manifest_text = manifest_xml.read_text(encoding="utf-8")
+    if "android.permission.INTERNET" not in manifest_text:
+        if "<application" not in manifest_text:
+            raise SystemExit("Malformed AndroidManifest.xml: no <application> tag")
+        manifest_text = manifest_text.replace(
+            "<application",
+            '    <uses-permission android:name="android.permission.INTERNET" />\n\n    <application',
+            1,
+        )
+        manifest_xml.write_text(manifest_text, encoding="utf-8")
+        print("Added INTERNET permission to SecSettings AndroidManifest.xml")
+
 # Load the project link configuration and verify that the About page uses it.
 links = {}
 links_conf = mod.parent / "zinerom_links.conf"
@@ -143,6 +197,13 @@ checks = {
     "updates channel URL": links.get("UPDATES_CHANNEL_URL", "") in en_text,
     "report bug URL": links.get("REPORT_BUG_URL", "") in en_text,
     "no old Telegram link": ("custom" + "romguy") not in en_text and ("custom" + "romguy") not in ar_text and ("custom" + "romguy") not in smali_text,
+    "OTA homepage entry": "zinerom_ota_home" in top_xml.read_text(encoding="utf-8"),
+    "OTA settings XML": (apk / "res/xml/zinerom_ota_settings.xml").is_file(),
+    "OTA fragment": (apk / "smali_classes3/com/zinerom/settings/ZineRomOtaFragment.smali").is_file(),
+    "OTA about entry": "android:fragment=\"com.zinerom.settings.ZineRomOtaFragment\"" in about_text,
+    "OTA English strings": "zinerom_ota_check_title" in en_text,
+    "OTA Arabic strings": "zinerom_ota_check_title" in ar_text,
+    "OTA manifest URL": "ota-manifest/stable.json" in en_text,
 }
 failed = [name for name, ok in checks.items() if not ok]
 if failed:
