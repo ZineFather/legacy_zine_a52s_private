@@ -11,6 +11,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    env:
+      ZINEROM_BUILD_NUMBER: ${{ github.run_number }}
     strategy:
       fail-fast: false
       matrix:
@@ -140,15 +142,11 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Publish test download release
+      - name: Publish OTA release and update manifest
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="zinerom-oneui7-a52sxq-${GITHUB_RUN_NUMBER}"
-          if ! gh release create "$TAG" "$ZIP_PATH" \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "ZineROM One UI 7 S23 Base [a52sxq]" \
-            --notes "Experimental test build for Samsung Galaxy A52s 5G (SM-A528B, codename a52sxq). Base: Galaxy S23 (SM-S911B) One UI 7 QSSI. This has not been tested on physical hardware and is not confirmed to boot. Do not flash on other models. Keep a tested stock firmware package and recovery/Download Mode access available." \
-            --prerelease; then
-            echo "::warning::Release creation failed; the ZIP artifact uploaded above remains available in this workflow run."
-          fi
+          chmod 0755 scripts/internal/publish_ota.sh
+          bash ./scripts/internal/publish_ota.sh
+          echo "OTA build ${GITHUB_RUN_NUMBER} published" | tee -a "$GITHUB_STEP_SUMMARY"
