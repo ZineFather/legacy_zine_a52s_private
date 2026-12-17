@@ -100,13 +100,13 @@ for part in "$WORK_DIR"/part-*; do
     log "Uploading $part_name ($part_size bytes)"
     UPLOAD_RESPONSE="$WORK_DIR/upload.json"
     for attempt in 1 2 3; do
-        if curl --fail --silent --show-error \
+        if curl --fail-with-body --silent --show-error \
             --retry 3 --retry-delay 10 --retry-all-errors \
             -X POST "$UPLOAD_API/releases/$RELEASE_ID/assets?name=$part_name" \
             -H "Authorization: Bearer $TOKEN" \
             -H "Accept: application/vnd.github+json" \
             -H "Content-Type: application/octet-stream" \
-            --data-binary "@$part" \
+            --upload-file "$part" \
             --output "$UPLOAD_RESPONSE"; then
             break
         fi
