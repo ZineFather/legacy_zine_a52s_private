@@ -47,7 +47,7 @@ WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 api_curl() {
-    curl --fail --silent --show-error \
+    curl --fail-with-body --silent --show-error \
         -H "Authorization: Bearer $TOKEN" \
         -H "Accept: application/vnd.github+json" \
         -H "X-GitHub-Api-Version: 2022-11-28" \
@@ -60,7 +60,7 @@ ls -l "$WORK_DIR"
 
 log "Creating release $TAG"
 # Replace an existing release with the same tag (workflow re-run safety).
-EXISTING_ID="$(api_curl "$API/releases/tags/$TAG" 2>/dev/null | python3 -c 'import sys,json
+EXISTING_ID="$((api_curl "$API/releases/tags/$TAG" 2>/dev/null || true) | python3 -c 'import sys,json
 try:
     print(json.load(sys.stdin).get("id",""))
 except Exception:
@@ -72,9 +72,9 @@ fi
 
 RELEASE_BODY="$(printf 'ZineROM OneUI 7 for Galaxy A52s 5G (SM-A528B / a52sxq)\n\nBuild: %s\n\nThis release holds the OTA update parts for the in-ROM updater. Download all parts if installing manually.' "$BUILD_NUMBER")"
 RELEASE_JSON="$WORK_DIR/release.json"
-python3 - "$RELEASE_JSON" "$TAG" "$TITLE" "$RELEASE_BODY" "${COMMIT_SHA:-}" <<'PY'
+python3 - "$RELEASE_JSON" "$TAG" "$TITLE" "$RELEASE_BODY" <<'PY'
 import json, sys
-out, tag, title, body, sha = sys.argv[1:6]
+out, tag, title, body = sys.argv[1:5]
 payload = {
     "tag_name": tag,
     "name": title,
@@ -82,8 +82,6 @@ payload = {
     "prerelease": False,
     "draft": False,
 }
-if sha:
-    payload["target_commitish"] = sha
 with open(out, "w", encoding="utf-8") as f:
     json.dump(payload, f)
 PY
@@ -170,7 +168,7 @@ if ! api_curl "$API/git/ref/heads/$MANIFEST_BRANCH" >/dev/null 2>&1; then
     log "Created branch $MANIFEST_BRANCH"
 fi
 
-CONTENT_SHA="$(api_curl "$API/contents/stable.json?ref=$MANIFEST_BRANCH" 2>/dev/null | python3 -c 'import sys,json
+CONTENT_SHA="$((api_curl "$API/contents/stable.json?ref=$MANIFEST_BRANCH" 2>/dev/null || true) | python3 -c 'import sys,json
 try:
     print(json.load(sys.stdin).get("sha",""))
 except Exception:
