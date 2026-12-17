@@ -46,6 +46,19 @@ for rel in new_files:
     shutil.copy2(src, dst)
     print(f"Added {rel}")
 
+# Assemble the main OTA fragment smali from its committed parts.
+ota_dir = mod / "smali_classes3/com/zinerom/settings"
+main_smali = apk / "smali_classes3/com/zinerom/settings/ZineRomOtaFragment.smali"
+if not main_smali.is_file():
+    parts = sorted(ota_dir.glob("ZineRomOtaFragment.smali.part*"))
+    if not parts:
+        raise SystemExit("Missing ZineROM OTA fragment smali parts")
+    main_smali.parent.mkdir(parents=True, exist_ok=True)
+    with main_smali.open("wb") as out:
+        for part in parts:
+            out.write(part.read_bytes())
+    print(f"Assembled {main_smali.relative_to(apk)} from {len(parts)} parts")
+
 # Merge EN/AR strings into the decoded SecSettings resources.
 def merge_strings(src_xml, dst_xml):
     text = src_xml.read_text(encoding="utf-8")
