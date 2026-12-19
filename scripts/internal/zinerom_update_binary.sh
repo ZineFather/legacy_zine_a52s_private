@@ -58,13 +58,19 @@ print_header() {
 find_part() {
     local part="$1"
     local candidate
+    if [ -n "$BOOT_DEVICE_PATH" ]; then
+        candidate="$BOOT_DEVICE_PATH/$part"
+        if [ -b "$candidate" ]; then
+            echo "$candidate"
+            return 0
+        fi
+    fi
     for candidate in \
-        "$BOOT_DEVICE_PATH/$part" \
         "/dev/block/by-name/$part" \
         "/dev/block/bootdevice/by-name/$part" \
         "/dev/block/platform/soc/1d84000.ufshc/by-name/$part" \
         "/dev/block/mapper/$part"; do
-        if [ -e "$candidate" ]; then
+        if [ -b "$candidate" ]; then
             echo "$candidate"
             return 0
         fi
@@ -123,39 +129,78 @@ oneui_major() {
     esac
 }
 
+find_system_prop_dir() {
+    local root="$1"
+    if [ -f "$root/system/build.prop" ]; then
+        echo "$root/system"
+    elif [ -f "$root/build.prop" ]; then
+        echo "$root"
+    fi
+}
+
+find_vendor_prop_dir() {
+    local root="$1"
+    if [ -f "$root/build.prop" ]; then
+        echo "$root"
+    elif [ -f "$root/vendor/build.prop" ]; then
+        echo "$root/vendor"
+    fi
+}
+
+mount_ro_partition() {
+    local dev="$1"
+    local target="$2"
+    mount -t erofs -o ro "$dev" "$target" 2>/dev/null || \
+        mount -o ro "$dev" "$target" 2>/dev/null || \
+        mount -t ext4 -o ro "$dev" "$target" 2>/dev/null
+}
+
 mount_old_partitions() {
-    local base sysdev vendev
-    local system_candidates="/system/system /system_root/system /system"
-    local vendor_candidates="/vendor /system/vendor"
+    local base sysdev vendev found
+    local system_mounts="/system /system_root"
+    local vendor_mounts="/vendor"
+    local system_candidates="/system_root /system /system_root/system /system/system"
+    local vendor_candidates="/vendor /system_root/vendor /system/vendor"
+
+    OLD_SYSTEM=""
+    OLD_VENDOR=""
 
     # Already mounted by recovery?
     for base in $system_candidates; do
-        if [ -f "$base/build.prop" ]; then
-            OLD_SYSTEM="$base"
+        found="$(find_system_prop_dir "$base" 2>/dev/null)"
+        if [ -n "$found" ]; then
+            OLD_SYSTEM="$found"
             break
         fi
     done
     for base in $vendor_candidates; do
-        if [ -f "$base/build.prop" ]; then
-            OLD_VENDOR="$base"
+        found="$(find_vendor_prop_dir "$base" 2>/dev/null)"
+        if [ -n "$found" ]; then
+            OLD_VENDOR="$found"
             break
         fi
     done
 
     if [ -z "$OLD_SYSTEM" ]; then
-        mount -o ro /system 2>/dev/null || mount /system 2>/dev/null || true
+        for base in $system_mounts; do
+            mount -o ro "$base" 2>/dev/null || mount "$base" 2>/dev/null || true
+        done
         for base in $system_candidates; do
-            if [ -f "$base/build.prop" ]; then
-                OLD_SYSTEM="$base"
+            found="$(find_system_prop_dir "$base" 2>/dev/null)"
+            if [ -n "$found" ]; then
+                OLD_SYSTEM="$found"
                 break
             fi
         done
     fi
     if [ -z "$OLD_VENDOR" ]; then
-        mount -o ro /vendor 2>/dev/null || mount /vendor 2>/dev/null || true
+        for base in $vendor_mounts; do
+            mount -o ro "$base" 2>/dev/null || mount "$base" 2>/dev/null || true
+        done
         for base in $vendor_candidates; do
-            if [ -f "$base/build.prop" ]; then
-                OLD_VENDOR="$base"
+            found="$(find_vendor_prop_dir "$base" 2>/dev/null)"
+            if [ -n "$found" ]; then
+                OLD_VENDOR="$found"
                 break
             fi
         done
@@ -165,30 +210,14 @@ mount_old_partitions() {
     mkdir -p "$OLD_MOUNT/system" "$OLD_MOUNT/vendor" 2>/dev/null
     if [ -z "$OLD_SYSTEM" ]; then
         sysdev="$(find_part system 2>/dev/null)"
-        if [ -n "$sysdev" ]; then
-            if mount -t erofs -o ro "$sysdev" "$OLD_MOUNT/system" 2>/dev/null || \
-                    mount -o ro "$sysdev" "$OLD_MOUNT/system" 2>/dev/null; then
-                if [ -f "$OLD_MOUNT/system/system/build.prop" ]; then
-                    OLD_SYSTEM="$OLD_MOUNT/system/system"
-                elif [ -f "$OLD_MOUNT/system/build.prop" ]; then
-                    OLD_SYSTEM="$OLD_MOUNT/system"
-                fi
-            fi
+        if [ -n "$sysdev" ] && mount_ro_partition "$sysdev" "$OLD_MOUNT/system"; then
+            OLD_SYSTEM="$(find_system_prop_dir "$OLD_MOUNT/system" 2>/dev/null)"
         fi
     fi
     if [ -z "$OLD_VENDOR" ]; then
-        if [ -n "$OLD_SYSTEM" ] && [ -f "$(dirname "$OLD_SYSTEM")/vendor/build.prop" ]; then
-            OLD_VENDOR="$(dirname "$OLD_SYSTEM")/vendor"
-        else
-            vendev="$(find_part vendor 2>/dev/null)"
-            if [ -n "$vendev" ]; then
-                if mount -t erofs -o ro "$vendev" "$OLD_MOUNT/vendor" 2>/dev/null || \
-                        mount -o ro "$vendev" "$OLD_MOUNT/vendor" 2>/dev/null; then
-                    if [ -f "$OLD_MOUNT/vendor/build.prop" ]; then
-                        OLD_VENDOR="$OLD_MOUNT/vendor"
-                    fi
-                fi
-            fi
+        vendev="$(find_part vendor 2>/dev/null)"
+        if [ -n "$vendev" ] && mount_ro_partition "$vendev" "$OLD_MOUNT/vendor"; then
+            OLD_VENDOR="$(find_vendor_prop_dir "$OLD_MOUNT/vendor" 2>/dev/null)"
         fi
     fi
 }
@@ -214,7 +243,7 @@ check_partition_layout() {
 
 check_dirty_flash() {
     local data_mounted data_has_userdata
-    local old_rom old_oneui old_oneui_major old_vendor_fp old_crypto_type old_crypto_state
+    local old_rom old_oneui old_oneui_major old_vendor_fp old_crypto_type old_crypto_state old_codename old_display_id
     local sys_files vendor_files
 
     DATA_ACCESSIBLE="no"
@@ -255,9 +284,12 @@ check_dirty_flash() {
     old_vendor_fp=""
     old_crypto_type=""
     old_crypto_state=""
+    old_codename=""
+    old_display_id=""
     if [ -n "$OLD_SYSTEM" ]; then
         old_rom="$(read_prop_files ro.zinerom.version $sys_files)"
-        [ -z "$old_rom" ] && old_rom="$(read_prop_files ro.unica.version $sys_files)"
+        old_codename="$(read_prop_files ro.zinerom.codename $sys_files)"
+        old_display_id="$(read_prop_files ro.build.display.id $sys_files)"
         old_oneui="$(read_prop_files ro.build.version.oneui $sys_files)"
         old_vendor_fp="$(read_prop_files ro.vendor.build.fingerprint $sys_files $vendor_files)"
         old_crypto_type="$(read_prop_files ro.crypto.type $sys_files $vendor_files)"
@@ -275,13 +307,30 @@ check_dirty_flash() {
         fi
     fi
 
+    # Legacy ZineROM builds (V4.2.2 and older) do not set ro.zinerom.version.
+    # They identify themselves through ro.build.display.id ("... | ZineROM")
+    # and keep ro.zinerom.codename, so accept those as ZineROM too.
+    if [ -z "$old_rom" ] && [ -n "$old_display_id" ]; then
+        case "$(echo "$old_display_id" | tr '[:upper:]' '[:lower:]')" in
+            *zinerom*) old_rom="$old_display_id" ;;
+        esac
+    fi
+
+    if [ -z "$old_rom" ] && [ -n "$old_codename" ]; then
+        case "$(echo "$old_codename" | tr '[:upper:]' '[:lower:]')" in
+            *zinerom*) old_rom="ZineROM ($old_codename)" ;;
+        esac
+    fi
+
     if [ -z "$old_rom" ]; then
+        ui_print "- Installed system: ${OLD_SYSTEM:-not readable}"
+        ui_print "- Installed vendor: ${OLD_VENDOR:-not readable}"
         abort "Cannot identify the installed ROM, and existing user data is present. Clean installation required: decrypt or mount /system in TWRP, or wipe Data in TWRP and flash again. This installer did not format anything."
     fi
 
     ui_print "- Installed ROM: $old_rom"
-    case "$old_rom" in
-        *ZineROM*OneUI\ 7*) ;;
+    case "$(echo "$old_rom" | tr '[:upper:]' '[:lower:]')" in
+        *zinerom*) ;;
         *)
             abort "Incompatible installation: installed ROM ($old_rom) is not a compatible ZineROM One UI 7 build. Clean installation required. Wipe Data in TWRP and flash again. No data was erased."
             ;;
