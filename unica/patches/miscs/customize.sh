@@ -50,6 +50,15 @@ SET_PROP "system" "ro.zinerom.timestamp" "$ROM_BUILD_TIMESTAMP"
 SET_PROP "system" "persist.sys.zinerom.nativeblur" "true"
 SET_PROP "system" "ro.surface_flinger.supports_background_blur" "true"
 
+# Build integrity hardening. Keep release properties and a certified S23 base.
+SET_PROP "system" "ro.build.tags" "release-keys"
+SET_PROP "system" "ro.build.type" "user"
+SET_PROP "system" "ro.debuggable" "0"
+SET_PROP "system" "ro.secure" "1"
+SET_PROP "system" "ro.adb.secure" "1"
+SET_PROP "system" "ro.oem_unlock_supported" "0"
+SET_PROP "system" "persist.sys.zinerom.power_mode" "balanced"
+
 # Crok's RAM Managment Fix
 # https://github.com/crok/crokrammgmtfix/blob/master/service.sh#L27-L32
 [ -f "$WORK_DIR/system/system/etc/init/ram_mgmt_fix.rc" ] && rm -f "$WORK_DIR/system/system/etc/init/ram_mgmt_fix.rc"
@@ -63,6 +72,34 @@ SET_PROP "system" "ro.surface_flinger.supports_background_blur" "true"
     echo "    exec_background -- /system/bin/cmd"
 } >> "$WORK_DIR/system/system/etc/init/ram_mgmt_fix.rc"
 SET_METADATA "system" "system/etc/init/ram_mgmt_fix.rc" 0 0 644 "u:object_r:system_file:s0"
+
+# ZineROM real CPU power modes, selected from Settings > About ZineROM.
+# Values are kHz; writing a large max clamps to the hardware maximum.
+{
+    echo "# ZineROM power modes (performance / balanced / battery)"
+    echo "on property:persist.sys.zinerom.power_mode=performance"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq 9999999"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq 1209600"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq 9999999"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy4/scaling_min_freq 1804800"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy7/scaling_max_freq 9999999"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy7/scaling_min_freq 1804800"
+    echo "on property:persist.sys.zinerom.power_mode=balanced"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq 9999999"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq 0"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq 9999999"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy4/scaling_min_freq 0"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy7/scaling_max_freq 9999999"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy7/scaling_min_freq 0"
+    echo "on property:persist.sys.zinerom.power_mode=battery"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq 300000"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq 1209600"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy4/scaling_min_freq 710400"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq 1612800"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy7/scaling_min_freq 710400"
+    echo "    write /sys/devices/system/cpu/cpufreq/policy7/scaling_max_freq 1612800"
+} > "$WORK_DIR/system/system/etc/init/zinerom_power.rc"
+SET_METADATA "system" "system/etc/init/zinerom_power.rc" 0 0 644 "u:object_r:system_file:s0"
 
 LOG_STEP_IN "- Fixing Edge lighting corner radius"
 MODEL=$(echo -n "$TARGET_FIRMWARE" | cut -d "/" -f 1)

@@ -119,9 +119,11 @@ jobs:
           test -s "$ZIP_PATH"
           echo "ZIP_PATH=$ZIP_PATH" >> "$GITHUB_ENV"
           echo "ZIP_NAME=$(basename "$ZIP_PATH")" >> "$GITHUB_ENV"
+          echo "ZIP_SHA256=$(sha256sum "$ZIP_PATH" | cut -d' ' -f1)" >> "$GITHUB_ENV"
           sha256sum "$ZIP_PATH"
 
       - name: Publish public GoFile download
+        continue-on-error: true
         run: |
           curl --fail --retry 5 --retry-all-errors --retry-delay 10 \
             -F "file=@$ZIP_PATH;filename=$ZIP_NAME" \
@@ -130,6 +132,7 @@ jobs:
           URL="$(jq -r '.data.downloadPage // .data.page // empty' /tmp/gofile-response.json)"
           test -n "$URL"
           echo "Public download: $URL" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "GOFILE_URL=$URL" >> "$GITHUB_ENV"
 
       - name: Upload ZIP artifact
         uses: actions/upload-artifact@v4
@@ -140,15 +143,54 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Publish test download release
+      - name: Publish GitHub release (split parts under 2 GB)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           TAG="zinerom-oneui7-a52sxq-${GITHUB_RUN_NUMBER}"
-          if ! gh release create "$TAG" "$ZIP_PATH" \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "ZineROM One UI 7 S23 Base [a52sxq]" \
-            --notes "Experimental test build for Samsung Galaxy A52s 5G (SM-A528B, codename a52sxq). Base: Galaxy S23 (SM-S911B) One UI 7 QSSI. This has not been tested on physical hardware and is not confirmed to boot. Do not flash on other models. Keep a tested stock firmware package and recovery/Download Mode access available." \
-            --prerelease; then
-            echo "::warning::Release creation failed; the ZIP artifact uploaded above remains available in this workflow run."
-          fi
+          PARTS_DIR="/tmp/zinerom_release_parts"
+          rm -rf "$PARTS_DIR"
+          mkdir -p "$PARTS_DIR"
+          # GitHub release assets must be smaller than 2 GB, so split the ROM ZIP.
+          split -b 1900M -d -a 1 "$ZIP_PATH" "$PARTS_DIR/${ZIP_NAME}.part"
+          PART_LIST="$(cd "$PARTS_DIR" && ls -1)"
+          NOTES="ZineROM OneUI 7 for Samsung Galaxy A52s 5G (SM-A528B / a52sxq).
+
+          Build: ${GITHUB_RUN_NUMBER}
+          Base: Galaxy S23 (SM-S911B) One UI 7 QSSI
+          Kernel: Zine Kernel with KernelSU Next v3.2.0 built in (Linux 5.4.289)
+          Root: KernelSU Next Manager v3.2.0
+
+          Fast single-file download (GoFile): ${GOFILE_URL:-unavailable}
+
+          GitHub release upload limit is 2 GB per file, so the ZIP is split into parts:
+          ${PART_LIST}
+
+          How to join the parts (needed before flashing in TWRP):
+          - Linux/macOS: cat ${ZIP_NAME}.part* > ${ZIP_NAME}
+          - Windows: open a terminal in the download folder and run: type ${ZIP_NAME}.part* > ${ZIP_NAME}
+          Then verify the SHA-256: ${ZIP_SHA256:-see workflow log}
+
+          Dirty flash from ZineROM V4.2.2 or newer is supported. No data wipe is performed. Keep a backup before flashing."
+          PAYLOAD="$(jq -n --arg tag "$TAG" --arg name "ZineROM OneUI 7 - A52s [build ${GITHUB_RUN_NUMBER}]" --arg body "$NOTES" '{tag_name:$tag,name:$name,body:$body,draft:false,prerelease:true}')"
+          RESPONSE="$(curl --fail --silent --show-error --retry 5 \
+            -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases" \
+            -d "$PAYLOAD")"
+          UPLOAD_URL="$(jq -r '.upload_url' <<< "$RESPONSE" | sed 's/{?name,label}//')"
+          test -n "$UPLOAD_URL"
+          for part in "$PARTS_DIR"/*; do
+            echo "Uploading $(basename "$part") ..."
+            curl --fail --silent --show-error --retry 5 --retry-all-errors \
+              -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Content-Type: application/octet-stream" \
+              -H "Accept: application/vnd.github+json" \
+              --data-binary @"$part" \
+              "$UPLOAD_URL?name=$(basename "$part")" > /dev/null
+          done
+          echo "GitHub release published: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}" | tee -a "$GITHUB_STEP_SUMMARY"
