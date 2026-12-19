@@ -40,4 +40,12 @@
     <string name="zinerom_banner_desc">ZineROM banner</string>
     <string name="zinerom_landscape_desc">ZineROM landscape artwork</string>
     <string name="zinerom_unknown">Unknown</string>
+    <string name="zinerom_power_category">Power Mode</string>
+    <string name="zinerom_power_performance_title">Performance</string>
+    <string name="zinerom_power_performance_summary">Maximum CPU speed for games and heavy apps</string>
+    <string name="zinerom_power_balanced_title">Balanced</string>
+    <string name="zinerom_power_balanced_summary">Best balance of speed and battery life</string>
+    <string name="zinerom_power_battery_title">Battery</string>
+    <string name="zinerom_power_battery_summary">Limit CPU speed to save battery</string>
+    <string name="zinerom_power_active">Active</string>
 </resources>

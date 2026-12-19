@@ -9,67 +9,47 @@ set -euo pipefail
 SRC_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$SRC_DIR"
 
-MAGISK_URL="https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk"
-MAGISK_SHA256="89cefac0a318afa39fb3880c45c87b036c05bc1ebf02a7a715b7f8d7c26ac6e7"
+KSU_URL="https://github.com/KernelSU-Next/KernelSU-Next/releases/download/v3.2.0/KernelSU_Next_v3.2.0_33129-release.apk"
+KSU_SHA256="96c2bbbf1b973461fe82dd1ed17f89deb86a6a5a9d7c4cf079bd32091131ef57"
+KERNEL_ZIP_URL="https://github.com/bone-machine/android_kernel_samsung_sm7325_a52s_5g/releases/download/v3.2.0-legacy/bone-machine_2026-06-21_One-UI_KSU-Next-v3.2.0-legacy_a52sxq.zip"
+KERNEL_ZIP_SHA256="5f3d151fe966858daf15ce3401c5a778ab65d2197e5ad922eefb838e077a588e"
+KERNEL_OUT="$SRC_DIR/prebuilts/kernels/a52sxq"
 ROOT_SRC="$SRC_DIR/root-optional"
-APK="$ROOT_SRC/Magisk-v31.1.apk"
+APK="$ROOT_SRC/KernelSU_Next-v3.2.0.apk"
 
 log() { printf '[prepare-ci-inputs] %s\n' "$*"; }
 
-log "Checking official Magisk v31.1 APK"
-if [ ! -s "$APK" ] || ! printf '%s  %s\n' "$MAGISK_SHA256" "$APK" | sha256sum --check --status; then
+log "Checking official KernelSU Next v3.2.0 manager APK"
+if [ ! -s "$APK" ] || ! printf '%s  %s\n' "$KSU_SHA256" "$APK" | sha256sum --check --status; then
     mkdir -p "$ROOT_SRC"
     curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 \
-        --silent --show-error "$MAGISK_URL" --output "$APK.tmp"
-    printf '%s  %s\n' "$MAGISK_SHA256" "$APK.tmp" | sha256sum --check --status
+        --silent --show-error "$KSU_URL" --output "$APK.tmp"
+    printf '%s  %s\n' "$KSU_SHA256" "$APK.tmp" | sha256sum --check --status
     mv -f "$APK.tmp" "$APK"
 fi
-printf '%s  %s\n' "$MAGISK_SHA256" "$APK" | sha256sum --check --status
+printf '%s  %s\n' "$KSU_SHA256" "$APK" | sha256sum --check --status
+rm -rf "$ROOT_SRC/assets" "$ROOT_SRC/Magisk-v31.1.apk" "$ROOT_SRC/LICENSE_Magisk.txt"
 
-log "Extracting official Magisk root assets"
-mkdir -p "$ROOT_SRC/assets"
-unzip -p "$APK" assets/boot_patch.sh > "$ROOT_SRC/assets/boot_patch.sh"
-unzip -p "$APK" assets/util_functions.sh > "$ROOT_SRC/assets/util_functions.sh"
-unzip -p "$APK" lib/arm64-v8a/libmagiskboot.so > "$ROOT_SRC/assets/magiskboot"
-unzip -p "$APK" lib/arm64-v8a/libmagisk.so > "$ROOT_SRC/assets/magisk"
-unzip -p "$APK" lib/arm64-v8a/libmagiskinit.so > "$ROOT_SRC/assets/magiskinit"
-unzip -p "$APK" lib/arm64-v8a/libinit-ld.so > "$ROOT_SRC/assets/init-ld"
-chmod 0755 "$ROOT_SRC/assets/boot_patch.sh" \
-    "$ROOT_SRC/assets/magiskboot" "$ROOT_SRC/assets/magisk" \
-    "$ROOT_SRC/assets/magiskinit"
-
-log "Checking Zine Kernel Optimized boot image"
-python3 - <<'PY'
-from pathlib import Path
-import hashlib
-
-path = Path("prebuilts/kernels/a52sxq/boot.img")
-data = path.read_bytes()
-old_sha = "2d51c8b1f5cff456dbd2d6f47874f680aaa5a58ae5d5583ef13f48c82b5b1ddb"
-new_sha = "e35c465c29fa9646de54ac0bc205eb974256a0babb3df6244df48201ac2d5283"
-actual = hashlib.sha256(data).hexdigest()
-if actual == new_sha:
-    print("Kernel boot image already has the Zine branding.")
-elif actual == old_sha:
-    patched = data
-    for old, new in [
-        (b"5.4.290-android11-2-3a78d0f0ea69-rio-a52sxq",
-         b"5.4.290-Zine-Kernel-Optimized-@ZineFather-7"),
-        (b"utkustnr@eos-merc", b"ZineFather@A52s5G"),
-    ]:
-        patched = patched.replace(old, new)
-    if len(patched) != len(data):
-        raise SystemExit("Kernel boot image patch changed the file size.")
-    # Normalize the gzip OS byte in the ramdisk header to match the verified image.
-    if patched[45281289] == 3:
-        patched = patched[:45281289] + b"\xff" + patched[45281290:]
-    if hashlib.sha256(patched).hexdigest() != new_sha:
-        raise SystemExit("Kernel boot image patch hash mismatch.")
-    path.write_bytes(patched)
-    print("Patched kernel boot image to the verified Zine branding.")
-else:
-    raise SystemExit(f"Unexpected kernel boot image SHA-256: {actual}")
-PY
+log "Checking Zine Kernel with KernelSU Next (bone-machine v3.2.0-legacy)"
+mkdir -p "$KERNEL_OUT"
+if ! grep -a -q '5.4.289-bone-machine-qgki' "$KERNEL_OUT/boot.img" 2>/dev/null || \
+        ! grep -a -q 'KernelSU' "$KERNEL_OUT/boot.img" 2>/dev/null; then
+    KERNEL_TMP="$(mktemp -d)"
+    curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 \
+        --silent --show-error "$KERNEL_ZIP_URL" --output "$KERNEL_TMP/kernel.zip"
+    printf '%s  %s\n' "$KERNEL_ZIP_SHA256" "$KERNEL_TMP/kernel.zip" | sha256sum --check --status
+    for img in boot.img dtbo.img vendor_boot.img; do
+        unzip -p "$KERNEL_TMP/kernel.zip" "images/$img" > "$KERNEL_OUT/$img.tmp"
+        test -s "$KERNEL_OUT/$img.tmp"
+        mv -f "$KERNEL_OUT/$img.tmp" "$KERNEL_OUT/$img"
+    done
+    rm -rf "$KERNEL_TMP"
+fi
+grep -a -q '5.4.289-bone-machine-qgki' "$KERNEL_OUT/boot.img"
+grep -a -q 'KernelSU' "$KERNEL_OUT/boot.img"
+test -s "$KERNEL_OUT/dtbo.img"
+test -s "$KERNEL_OUT/vendor_boot.img"
+log "Zine Kernel with KernelSU Next is ready."
 
 log "Checking ZineROM Settings artwork"
 python3 - <<'PY'

@@ -299,69 +299,27 @@ GENERATE_ZINEROM_INSTALL_CONFIG()
     CONF_WRITE SUPER_PARTITION_SIZE "$TARGET_SUPER_PARTITION_SIZE"
     CONF_WRITE SUPER_GROUP_SIZE "$TARGET_SUPER_GROUP_SIZE"
     CONF_WRITE BOOT_DEVICE_PATH "${TARGET_BOOT_DEVICE_PATH:-/dev/block/bootdevice/by-name}"
-    CONF_WRITE KERNEL_RELEASE "5.4.290-Zine-Kernel-Optimized-@ZineFather-7"
-    CONF_WRITE KERNEL_VERMAGIC "5.4.290-Zine-Kernel-Optimized-@ZineFather-7 SMP preempt mod_unload modversions aarch64"
-    CONF_WRITE MAGISK_VERSION "31.1"
+    CONF_WRITE KERNEL_RELEASE "5.4.289-bone-machine-qgki"
+    CONF_WRITE KERNEL_VERMAGIC "5.4.289-bone-machine-qgki SMP preempt mod_unload modversions aarch64"
+    CONF_WRITE KSU_VERSION "3.2.0"
 }
 
 INCLUDE_ROOT_ASSETS()
 {
     local ROOT_SRC="$SRC_DIR/root-optional"
-    local MAGISK_SHA256="89cefac0a318afa39fb3880c45c87b036c05bc1ebf02a7a715b7f8d7c26ac6e7"
-    local f
+    local KSU_SHA256="96c2bbbf1b973461fe82dd1ed17f89deb86a6a5a9d7c4cf079bd32091131ef57"
 
-    if [ ! -s "$ROOT_SRC/Magisk-v31.1.apk" ] || [ ! -d "$ROOT_SRC/assets" ]; then
-        LOGE "Optional root assets are missing from $ROOT_SRC"
+    if [ ! -s "$ROOT_SRC/KernelSU_Next-v3.2.0.apk" ]; then
+        LOGE "KernelSU Next v3.2.0 manager APK is missing from $ROOT_SRC"
         exit 1
     fi
-
-    printf '%s  %s\n' "$MAGISK_SHA256" "$ROOT_SRC/Magisk-v31.1.apk" | sha256sum --check --status || {
-        LOGE "Official Magisk v31.1 APK checksum mismatch"
+    printf '%s  %s\n' "$KSU_SHA256" "$ROOT_SRC/KernelSU_Next-v3.2.0.apk" | sha256sum --check --status || {
+        LOGE "KernelSU Next v3.2.0 APK checksum mismatch"
         exit 1
     }
-
-    for f in assets/boot_patch.sh assets/util_functions.sh assets/magiskboot \
-            assets/magisk assets/magiskinit assets/init-ld; do
-        if [ ! -s "$ROOT_SRC/$f" ]; then
-            LOGE "Missing optional root asset: $f"
-            exit 1
-        fi
-    done
-
-    # Prove the locally packaged assets are the official Magisk v31.1 files.
-    unzip -p "$ROOT_SRC/Magisk-v31.1.apk" assets/boot_patch.sh | cmp -s - "$ROOT_SRC/assets/boot_patch.sh" || {
-        LOGE "Packaged boot_patch.sh does not match Magisk v31.1 APK"
-        exit 1
-    }
-    unzip -p "$ROOT_SRC/Magisk-v31.1.apk" assets/util_functions.sh | cmp -s - "$ROOT_SRC/assets/util_functions.sh" || {
-        LOGE "Packaged util_functions.sh does not match Magisk v31.1 APK"
-        exit 1
-    }
-    unzip -p "$ROOT_SRC/Magisk-v31.1.apk" lib/arm64-v8a/libmagiskboot.so | cmp -s - "$ROOT_SRC/assets/magiskboot" || {
-        LOGE "Packaged magiskboot does not match Magisk v31.1 APK"
-        exit 1
-    }
-    unzip -p "$ROOT_SRC/Magisk-v31.1.apk" lib/arm64-v8a/libmagisk.so | cmp -s - "$ROOT_SRC/assets/magisk" || {
-        LOGE "Packaged magisk does not match Magisk v31.1 APK"
-        exit 1
-    }
-    unzip -p "$ROOT_SRC/Magisk-v31.1.apk" lib/arm64-v8a/libmagiskinit.so | cmp -s - "$ROOT_SRC/assets/magiskinit" || {
-        LOGE "Packaged magiskinit does not match Magisk v31.1 APK"
-        exit 1
-    }
-    unzip -p "$ROOT_SRC/Magisk-v31.1.apk" lib/arm64-v8a/libinit-ld.so | cmp -s - "$ROOT_SRC/assets/init-ld" || {
-        LOGE "Packaged init-ld does not match Magisk v31.1 APK"
-        exit 1
-    }
-    LOG "- Verified bundled Magisk assets against official v31.1 APK"
-
+    LOG "- Verified bundled KernelSU Next v3.2.0 manager APK"
     mkdir -p "$TMP_DIR/root"
-    cp -a "$ROOT_SRC/assets" "$TMP_DIR/root/assets"
-    cp -a "$ROOT_SRC/Magisk-v31.1.apk" "$TMP_DIR/root/Magisk-v31.1.apk"
-    [ -f "$ROOT_SRC/LICENSE_Magisk.txt" ] && cp -a "$ROOT_SRC/LICENSE_Magisk.txt" "$TMP_DIR/root/LICENSE_Magisk.txt"
-    chmod 0755 "$TMP_DIR/root/assets/boot_patch.sh" \
-        "$TMP_DIR/root/assets/magiskboot" "$TMP_DIR/root/assets/magisk" \
-        "$TMP_DIR/root/assets/magiskinit"
+    cp -a "$ROOT_SRC/KernelSU_Next-v3.2.0.apk" "$TMP_DIR/root/KernelSU_Next-v3.2.0.apk"
 }
 
 GENERATE_OTA_METADATA()
@@ -726,7 +684,7 @@ GENERATE_OTA_METADATA
 LOG "- Generating ZineROM installer configuration"
 GENERATE_ZINEROM_INSTALL_CONFIG
 
-LOG "- Including optional Magisk root assets"
+LOG "- Including optional KernelSU Next manager"
 INCLUDE_ROOT_ASSETS
 
 LOG "- Creating zip"

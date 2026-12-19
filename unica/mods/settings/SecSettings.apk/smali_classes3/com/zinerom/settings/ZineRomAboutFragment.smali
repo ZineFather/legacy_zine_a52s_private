@@ -119,9 +119,119 @@
     return-object v0
 
     :not_zine
+    const-string v0, "bone-machine"
+
+    invoke-virtual {p1, v0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result v1
+
+    if-eqz v1, :not_ksu
+
+    const-string v0, "Zine Kernel (KernelSU Next)"
+
+    return-object v0
+
+    :not_ksu
     const-string v0, "Linux"
 
     return-object v0
+.end method
+
+.method private setPowerMode(Ljava/lang/String;)V
+    .locals 2
+
+    const-string v0, "persist.sys.zinerom.power_mode"
+
+    invoke-static {v0, p1}, Landroid/os/SystemProperties;->set(Ljava/lang/String;Ljava/lang/String;)V
+
+    invoke-direct {p0}, Lcom/zinerom/settings/ZineRomAboutFragment;->updatePowerModeSummaries()V
+
+    return-void
+.end method
+
+.method private updatePowerModeSummary(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+    .locals 3
+
+    invoke-direct {p0, p3}, Lcom/zinerom/settings/ZineRomAboutFragment;->getStringRes(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-virtual {p2, p4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-eqz v1, :not_active
+
+    new-instance v1, Ljava/lang/StringBuilder;
+
+    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
+
+    invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v1
+
+    const-string v2, " • "
+
+    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v1
+
+    const-string v2, "zinerom_power_active"
+
+    invoke-direct {p0, v2}, Lcom/zinerom/settings/ZineRomAboutFragment;->getStringRes(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v2
+
+    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v1
+
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v0
+
+    :not_active
+    invoke-direct {p0, p1, v0}, Lcom/zinerom/settings/ZineRomAboutFragment;->setSummary(Ljava/lang/String;Ljava/lang/String;)V
+
+    return-void
+.end method
+
+.method private updatePowerModeSummaries()V
+    .locals 4
+
+    const-string v0, "persist.sys.zinerom.power_mode"
+
+    const-string v1, "balanced"
+
+    invoke-direct {p0, v0, v1}, Lcom/zinerom/settings/ZineRomAboutFragment;->getProp(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    const-string v1, "zinerom_power_performance"
+
+    const-string v2, "performance"
+
+    const-string v3, "zinerom_power_performance_summary"
+
+    invoke-direct {p0, v1, v2, v3, v0}, Lcom/zinerom/settings/ZineRomAboutFragment;->updatePowerModeSummary(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+
+    const-string v1, "zinerom_power_balanced"
+
+    const-string v2, "balanced"
+
+    const-string v3, "zinerom_power_balanced_summary"
+
+    invoke-direct {p0, v1, v2, v3, v0}, Lcom/zinerom/settings/ZineRomAboutFragment;->updatePowerModeSummary(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+
+    const-string v1, "zinerom_power_battery"
+
+    const-string v2, "battery"
+
+    const-string v3, "zinerom_power_battery_summary"
+
+    invoke-direct {p0, v1, v2, v3, v0}, Lcom/zinerom/settings/ZineRomAboutFragment;->updatePowerModeSummary(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+
+    return-void
 .end method
 
 
@@ -201,7 +311,7 @@
 
     if-eqz v2, :rom_ok
 
-    const-string v1, "ro.unica.version"
+    const-string v1, "ro.build.display.id"
 
     const-string v2, "ZineROM OneUI 7"
 
@@ -275,6 +385,8 @@
 
     invoke-direct {p0, v0, v1}, Lcom/zinerom/settings/ZineRomAboutFragment;->setSummary(Ljava/lang/String;Ljava/lang/String;)V
 
+    invoke-direct {p0}, Lcom/zinerom/settings/ZineRomAboutFragment;->updatePowerModeSummaries()V
+
     return-void
 .end method
 
@@ -316,6 +428,57 @@
     return v0
 
     :key_ok
+    const-string v1, "zinerom_power_performance"
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :not_perf
+
+    const-string v1, "performance"
+
+    invoke-direct {p0, v1}, Lcom/zinerom/settings/ZineRomAboutFragment;->setPowerMode(Ljava/lang/String;)V
+
+    const/4 v0, 0x1
+
+    return v0
+
+    :not_perf
+    const-string v1, "zinerom_power_balanced"
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :not_balanced
+
+    const-string v1, "balanced"
+
+    invoke-direct {p0, v1}, Lcom/zinerom/settings/ZineRomAboutFragment;->setPowerMode(Ljava/lang/String;)V
+
+    const/4 v0, 0x1
+
+    return v0
+
+    :not_balanced
+    const-string v1, "zinerom_power_battery"
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :not_battery
+
+    const-string v1, "battery"
+
+    invoke-direct {p0, v1}, Lcom/zinerom/settings/ZineRomAboutFragment;->setPowerMode(Ljava/lang/String;)V
+
+    const/4 v0, 0x1
+
+    return v0
+
+    :not_battery
     const-string v1, "zinerom_support_group"
 
     invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z

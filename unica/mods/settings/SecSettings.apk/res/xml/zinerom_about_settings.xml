@@ -60,6 +60,20 @@
             android:title="@string/zinerom_kernel_version_title"
             android:summary="@string/zinerom_unknown" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/zinerom_power_category">
+        <Preference
+            android:key="zinerom_power_performance"
+            android:title="@string/zinerom_power_performance_title"
+            android:summary="@string/zinerom_power_performance_summary" />
+        <Preference
+            android:key="zinerom_power_balanced"
+            android:title="@string/zinerom_power_balanced_title"
+            android:summary="@string/zinerom_power_balanced_summary" />
+        <Preference
+            android:key="zinerom_power_battery"
+            android:title="@string/zinerom_power_battery_title"
+            android:summary="@string/zinerom_power_battery_summary" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/zinerom_links_category">
         <Preference
             android:key="zinerom_support_group"
