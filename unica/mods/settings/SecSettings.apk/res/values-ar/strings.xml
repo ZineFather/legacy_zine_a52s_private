@@ -36,4 +36,12 @@
     <string name="zinerom_banner_desc">لافتة ZineROM</string>
     <string name="zinerom_landscape_desc">خلفية ZineROM</string>
     <string name="zinerom_unknown">غير معروف</string>
+    <string name="zinerom_power_category">وضع الطاقة</string>
+    <string name="zinerom_power_performance_title">الأداء</string>
+    <string name="zinerom_power_performance_summary">أقصى سرعة للمعالج للألعاب والتطبيقات الثقيلة</string>
+    <string name="zinerom_power_balanced_title">متوازن</string>
+    <string name="zinerom_power_balanced_summary">أفضل توازن بين السرعة وعمر البطارية</string>
+    <string name="zinerom_power_battery_title">البطارية</string>
+    <string name="zinerom_power_battery_summary">تقليل سرعة المعالج لتوفير البطارية</string>
+    <string name="zinerom_power_active">مفعّل</string>
 </resources>
