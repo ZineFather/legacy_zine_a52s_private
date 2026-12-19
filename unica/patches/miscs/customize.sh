@@ -6,14 +6,14 @@ if [[ -f "$TARGET_FIRMWARE_PATH/vendor/lib64/libDualCamBokehCapture.camera.samsu
     if grep -q "ro.build.flavor" "$TARGET_FIRMWARE_PATH/vendor/lib64/libDualCamBokehCapture.camera.samsung.so"; then
         SET_PROP "system" "ro.build.flavor" "$(GET_PROP "$TARGET_FIRMWARE_PATH/system/system/build.prop" "ro.build.flavor")"
     elif grep -q "ro.product.name" "$TARGET_FIRMWARE_PATH/vendor/lib64/libDualCamBokehCapture.camera.samsung.so"; then
-        sed -i "s/ro.product.name/ro.unica.camera/g" "$WORK_DIR/vendor/lib/libDualCamBokehCapture.camera.samsung.so" && \
-            sed -i "s/ro.product.name/ro.unica.camera/g" "$WORK_DIR/vendor/lib/liblivefocus_capture_engine.so" && \
-            sed -i "s/ro.product.name/ro.unica.camera/g" "$WORK_DIR/vendor/lib/liblivefocus_preview_engine.so" && \
-            sed -i "s/ro.product.name/ro.unica.camera/g" "$WORK_DIR/vendor/lib64/libDualCamBokehCapture.camera.samsung.so" && \
-            sed -i "s/ro.product.name/ro.unica.camera/g" "$WORK_DIR/vendor/lib64/liblivefocus_capture_engine.so" && \
-            sed -i "s/ro.product.name/ro.unica.camera/g" "$WORK_DIR/vendor/lib64/liblivefocus_preview_engine.so"
-        echo -e "\nro.unica.camera u:object_r:build_prop:s0 exact string" >> "$WORK_DIR/system/system/etc/selinux/plat_property_contexts"
-        SET_PROP "system" "ro.unica.camera" "$(GET_PROP "$TARGET_FIRMWARE_PATH/system/system/build.prop" "ro.product.system.name")"
+        sed -i "s/ro.product.name/ro.zinerom.cam_/g" "$WORK_DIR/vendor/lib/libDualCamBokehCapture.camera.samsung.so" && \
+            sed -i "s/ro.product.name/ro.zinerom.cam_/g" "$WORK_DIR/vendor/lib/liblivefocus_capture_engine.so" && \
+            sed -i "s/ro.product.name/ro.zinerom.cam_/g" "$WORK_DIR/vendor/lib/liblivefocus_preview_engine.so" && \
+            sed -i "s/ro.product.name/ro.zinerom.cam_/g" "$WORK_DIR/vendor/lib64/libDualCamBokehCapture.camera.samsung.so" && \
+            sed -i "s/ro.product.name/ro.zinerom.cam_/g" "$WORK_DIR/vendor/lib64/liblivefocus_capture_engine.so" && \
+            sed -i "s/ro.product.name/ro.zinerom.cam_/g" "$WORK_DIR/vendor/lib64/liblivefocus_preview_engine.so"
+        echo -e "\nro.zinerom.cam_ u:object_r:build_prop:s0 exact string" >> "$WORK_DIR/system/system/etc/selinux/plat_property_contexts"
+        SET_PROP "system" "ro.zinerom.cam_" "$(GET_PROP "$TARGET_FIRMWARE_PATH/system/system/build.prop" "ro.product.system.name")"
     fi
 fi
 
@@ -42,9 +42,12 @@ if [ -z "$SOURCE_DISPLAY_ID" ]; then
     exit 1
 fi
 SET_PROP "system" "ro.build.display.id" "${SOURCE_DISPLAY_ID} | ZineROM"
+SET_PROP "system" "ro.zinerom.version" "$ROM_VERSION"
+SET_PROP "system" "ro.zinerom.codename" "$ROM_CODENAME"
+SET_PROP "system" "ro.zinerom.timestamp" "$ROM_BUILD_TIMESTAMP"
 # Experimental native/background blur switches. Keep A73 SurfaceFlinger and
 # libgui untouched for ABI safety; unsupported properties are ignored by Android.
-SET_PROP "system" "persist.sys.unica.nativeblur" "true"
+SET_PROP "system" "persist.sys.zinerom.nativeblur" "true"
 SET_PROP "system" "ro.surface_flinger.supports_background_blur" "true"
 
 # Crok's RAM Managment Fix
