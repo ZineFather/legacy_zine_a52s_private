@@ -173,11 +173,36 @@ jobs:
           Then verify the SHA-256: ${ZIP_SHA256:-see workflow log}
 
           Dirty flash from ZineROM V4.2.2 or newer is supported. No data wipe is performed. Keep a backup before flashing."
-          # Remove an older failed release with the same tag, then create and upload with gh.
-          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag >/dev/null 2>&1 || true
-          gh release create "$TAG" "$PARTS_DIR"/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "ZineROM OneUI 7 - A52s [build ${GITHUB_RUN_NUMBER}]" \
-            --notes "$NOTES" \
-            --prerelease
+          # Delete an older release with the same tag so the step can be re-run safely.
+          if EXISTING="$(curl --fail --silent \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" 2>/dev/null)"; then
+            RELEASE_ID="$(jq -r '.id' <<< "$EXISTING")"
+            curl --fail --silent --show-error \
+              -X DELETE \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" > /dev/null || true
+          fi
+          PAYLOAD="$(jq -n --arg tag "$TAG" --arg name "ZineROM OneUI 7 - A52s [build ${GITHUB_RUN_NUMBER}]" --arg body "$NOTES" '{tag_name:$tag,name:$name,body:$body,draft:false,prerelease:true}')"
+          RESPONSE="$(curl --fail --silent --show-error --retry 5 \
+            -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases" \
+            -d "$PAYLOAD")"
+          UPLOAD_URL="$(jq -r '.upload_url' <<< "$RESPONSE" | sed 's/{?name,label}//')"
+          test -n "$UPLOAD_URL"
+          for part in "$PARTS_DIR"/*; do
+            echo "Uploading $(basename "$part") ..."
+            curl --fail --show-error --retry 5 --retry-delay 15 \
+              -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Content-Type: application/octet-stream" \
+              -H "Accept: application/vnd.github+json" \
+              -T "$part" \
+              "$UPLOAD_URL?name=$(basename "$part")"
+          done
           echo "GitHub release published: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}" | tee -a "$GITHUB_STEP_SUMMARY"
