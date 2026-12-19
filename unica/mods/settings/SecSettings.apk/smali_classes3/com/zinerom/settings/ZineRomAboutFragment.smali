@@ -201,7 +201,7 @@
 
     if-eqz v2, :rom_ok
 
-    const-string v1, "ro.unica.version"
+    const-string v1, "ro.build.display.id"
 
     const-string v2, "ZineROM OneUI 7"
 
