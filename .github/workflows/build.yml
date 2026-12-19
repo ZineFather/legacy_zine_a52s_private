@@ -121,6 +121,15 @@ jobs:
           echo "ZIP_NAME=$(basename "$ZIP_PATH")" >> "$GITHUB_ENV"
           echo "ZIP_SHA256=$(sha256sum "$ZIP_PATH" | cut -d' ' -f1)" >> "$GITHUB_ENV"
           sha256sum "$ZIP_PATH"
+          # Boot-safety checks: required boot images, KernelSU kernel and installer must exist.
+          unzip -l "$ZIP_PATH" | grep -q 'boot.img'
+          unzip -l "$ZIP_PATH" | grep -q 'dtbo.img'
+          unzip -l "$ZIP_PATH" | grep -q 'vendor_boot.img'
+          unzip -l "$ZIP_PATH" | grep -q 'META-INF/com/google/android/update-binary'
+          unzip -l "$ZIP_PATH" | grep -q 'root/KernelSU_Next-v3.2.0.apk'
+          unzip -p "$ZIP_PATH" boot.img | tr -d '\000' | grep -q '5.4.289-bone-machine-qgki'
+          unzip -p "$ZIP_PATH" boot.img | tr -d '\000' | grep -q 'KernelSU'
+          echo "Boot safety checks passed".
 
       - name: Publish public GoFile download
         continue-on-error: true
@@ -172,7 +181,9 @@ jobs:
           - Windows: open a terminal in the download folder and run: type ${ZIP_NAME}.part* > ${ZIP_NAME}
           Then verify the SHA-256: ${ZIP_SHA256:-see workflow log}
 
-          Dirty flash from ZineROM V4.2.2 or newer is supported. No data wipe is performed. Keep a backup before flashing."
+          Dirty flash from ZineROM V4.2.2 or newer is supported. No data wipe is performed. Keep a backup before flashing.
+
+          Boot-safety: the installer checks the ZIP, backs up boot/dtbo/vendor_boot, verifies the flashed boot images and restores the old boot automatically if a check fails."
           # Delete an older release with the same tag so the step can be re-run safely.
           if EXISTING="$(curl --fail --silent \
             -H "Authorization: Bearer $GH_TOKEN" \
@@ -185,7 +196,7 @@ jobs:
               -H "Accept: application/vnd.github+json" \
               "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" > /dev/null || true
           fi
-          PAYLOAD="$(jq -n --arg tag "$TAG" --arg name "ZineROM OneUI 7 - A52s [build ${GITHUB_RUN_NUMBER}]" --arg body "$NOTES" '{tag_name:$tag,name:$name,body:$body,draft:false,prerelease:true}')"
+          PAYLOAD="$(jq -n --arg tag "$TAG" --arg name "ZineROM OneUI 7 - A52s [build ${GITHUB_RUN_NUMBER}]" --arg body "$NOTES" '{tag_name:$tag,name:$name,body:$body,draft:false,prerelease:false}')"
           RESPONSE="$(curl --fail --silent --show-error --retry 5 \
             -X POST \
             -H "Authorization: Bearer $GH_TOKEN" \

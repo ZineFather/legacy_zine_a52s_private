@@ -406,21 +406,121 @@ write_patched_root_boot() {
 
 backup_boot_partitions() {
     local stamp part dev backup
-    stamp="$(date +%Y%m%d_%H%M%S)"
-    mkdir -p /sdcard/ZineROM_Backup 2>/dev/null || {
-        ui_print "! Cannot create /sdcard/ZineROM_Backup. Skipping boot backup."
-        return 0
-    }
+    BACKUP_STAMP="$(date +%Y%m%d_%H%M%S)"
+    mkdir -p /sdcard/ZineROM_Backup 2>/dev/null || return 1
     for part in boot dtbo vendor_boot; do
         dev="$(find_part "$part" 2>/dev/null)"
-        [ -n "$dev" ] || continue
-        backup="/sdcard/ZineROM_Backup/${part}_before_${stamp}.img"
-        if dd if="$dev" of="$backup" bs=4096 2>/dev/null; then
-            ui_print "- Backup saved: $backup"
+        [ -n "$dev" ] || {
+            ui_print "! Partition $part was not found. Cannot make a safe backup."
+            return 1
+        }
+        backup="/sdcard/ZineROM_Backup/${part}_before_${BACKUP_STAMP}.img"
+        rm -f "$backup"
+        if ! dd if="$dev" of="$backup" bs=4096 2>/dev/null || [ ! -s "$backup" ]; then
+            ui_print "! Could not back up $part. Installation stopped before any change."
+            return 1
+        fi
+        ui_print "- Backup saved: $backup"
+    done
+    write_restore_script || true
+    return 0
+}
+
+write_restore_script() {
+    local script="/sdcard/ZineROM_Backup/restore_boot_${BACKUP_STAMP}.sh"
+    local dev part
+    {
+        echo '#!/sbin/sh'
+        echo '# Restores the boot, dtbo and vendor_boot partitions from before this ZineROM install.'
+        echo 'echo "Restoring previous boot partitions..."'
+        for part in boot dtbo vendor_boot; do
+            dev="$(find_part "$part" 2>/dev/null)"
+            [ -n "$dev" ] || continue
+            echo "dd if=/sdcard/ZineROM_Backup/${part}_before_${BACKUP_STAMP}.img of=$dev bs=4096"
+        done
+        echo 'sync'
+        echo 'echo "Done. Reboot to system."'
+    } > "$script" 2>/dev/null || return 1
+    chmod 0755 "$script" 2>/dev/null || true
+    ui_print "- Boot restore script: $script"
+    return 0
+}
+
+disable_old_root_modules() {
+    local old="/data/adb/modules" new
+    if [ -d "$old" ] && [ -n "$(ls -A "$old" 2>/dev/null)" ]; then
+        new="/data/adb/modules.disabled_zinerom_${BACKUP_STAMP}"
+        if mv "$old" "$new" 2>/dev/null; then
+            ui_print "- Old root modules were disabled (kept safely at $new)"
         else
-            ui_print "! Could not back up $part (continuing)."
+            ui_print "! Could not disable old root modules at $old"
+        fi
+    fi
+}
+
+preflight_zip_check() {
+    local part img
+    ui_print "- Checking ZIP integrity..."
+    if unzip -t "$ZIP" >/dev/null 2>&1; then
+        ui_print "- ZIP integrity check passed."
+    elif unzip -l "$ZIP" >/dev/null 2>&1; then
+        ui_print "- ZIP listing check passed (CRC check not supported by this recovery)."
+    else
+        abort "ZIP is damaged or unreadable. Download it again before flashing. Nothing was changed."
+    fi
+
+    for part in boot dtbo vendor_boot; do
+        img="$part.img"
+        bytes="$(unzip -p "$ZIP" "$img" 2>/dev/null | head -c 16 | wc -c | tr -d ' ')"
+        if [ "$bytes" != "16" ]; then
+            abort "$img is missing from the ZIP. Nothing was changed."
         fi
     done
+
+    if ! unzip -p "$ZIP" boot.img 2>/dev/null | tr -d '\000' | grep -q '5.4.289-bone-machine-qgki'; then
+        abort "boot.img does not contain the expected Zine Kernel. Nothing was changed."
+    fi
+    if ! unzip -p "$ZIP" boot.img 2>/dev/null | tr -d '\000' | grep -q 'KernelSU'; then
+        abort "boot.img does not contain KernelSU Next. Nothing was changed."
+    fi
+    ui_print "- Boot images check passed (kernel and KernelSU Next found)."
+}
+
+restore_boot_partitions() {
+    local part dev backup
+    ui_print "! Restoring the previous boot partitions..."
+    for part in boot dtbo vendor_boot; do
+        dev="$(find_part "$part" 2>/dev/null)"
+        backup="/sdcard/ZineROM_Backup/${part}_before_${BACKUP_STAMP}.img"
+        [ -n "$dev" ] && [ -s "$backup" ] && dd if="$backup" of="$dev" bs=4096 2>/dev/null
+    done
+    sync
+    ui_print "! Previous boot partitions restored."
+}
+
+verify_flashed_partitions() {
+    local part dev img_hash dev_hash img_size
+    if ! command -v sha256sum >/dev/null 2>&1; then
+        ui_print "- sha256sum not available; skipping boot read-back check."
+        return 0
+    fi
+    for part in boot dtbo vendor_boot; do
+        dev="$(find_part "$part" 2>/dev/null)"
+        [ -n "$dev" ] || return 1
+        img_size="$(unzip -p "$ZIP" "$part.img" 2>/dev/null | wc -c | tr -d ' ')"
+        img_hash="$(unzip -p "$ZIP" "$part.img" 2>/dev/null | sha256sum | cut -d' ' -f1)"
+        dev_hash="$(head -c "$img_size" "$dev" 2>/dev/null | sha256sum | cut -d' ' -f1)"
+        if [ -z "$img_hash" ] || [ -z "$img_size" ] || [ "$img_hash" != "$dev_hash" ]; then
+            ui_print "! $part verification failed."
+            return 1
+        fi
+    done
+    if ! dd if="$(find_part boot 2>/dev/null)" bs=4096 count=2560 2>/dev/null | tr -d '\000' | grep -q '5.4.289-bone-machine-qgki'; then
+        ui_print "! Flashed boot partition does not contain the expected kernel."
+        return 1
+    fi
+    ui_print "- Boot partitions verified after flashing."
+    return 0
 }
 
 # ---------------------------------------------------------------------------
@@ -460,7 +560,11 @@ ui_print "- Device check passed: $DEVICE ($MODEL)"
 ROOT_CHOICE="yes"
 check_partition_layout
 check_dirty_flash
-backup_boot_partitions
+preflight_zip_check
+if ! backup_boot_partitions; then
+    abort "Could not create a complete boot backup. Installation stopped before flashing. Nothing was changed."
+fi
+disable_old_root_modules
 
 if [ "$ROOT_CHOICE" = "yes" ]; then
     prepare_root
@@ -477,9 +581,16 @@ chmod 0755 "$TMP_WORK/updater" 2>/dev/null || abort "Cannot set executable permi
 UPDATER_STATUS=$?
 if [ "$UPDATER_STATUS" -ne 0 ]; then
     ui_print "! ROM installation failed (status $UPDATER_STATUS)."
-    ui_print "! The ROM was not fully installed. Your previous boot backup is in /sdcard/ZineROM_Backup/."
+    ui_print "! The ROM was not fully installed. Installing the saved boot backup back..."
+    restore_boot_partitions
     cleanup
     exit "$UPDATER_STATUS"
+fi
+
+if ! verify_flashed_partitions; then
+    ui_print "! Boot partition check failed after flashing."
+    restore_boot_partitions
+    abort "ROM install was stopped and the previous boot was restored. Your data was not changed."
 fi
 
 write_patched_root_boot
