@@ -1,0 +1,47 @@
+name: Get GoFile download link
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact from previous build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/art
+          gh run download 50640318153 -n "ZineROM_OneUI7_A52s-29" -D /tmp/art -R ${{ github.repository }}
+          ls -la /tmp/art
+
+      - name: Find ROM zip
+        run: |
+          find /tmp/art -type f -name "*.zip" -size +100M
+          ZIP_PATH=$(find /tmp/art -type f -name "*.zip" -size +100M | head -1)
+          echo "ZIP_PATH=$ZIP_PATH" >> $GITHUB_ENV
+          echo "ZIP_NAME=$(basename "$ZIP_PATH")" >> $GITHUB_ENV
+
+      - name: Upload to GoFile
+        run: |
+          curl --fail --retry 5 --retry-all-errors --retry-delay 10 \
+            -F "file=@$ZIP_PATH;filename=$ZIP_NAME" \
+            https://upload.gofile.io/uploadfile \
+            --output /tmp/gofile-response.json
+          URL=$(jq -r '.data.downloadPage // .data.page // empty' /tmp/gofile-response.json)
+          echo "GoFile URL: $URL"
+          echo "$URL" > gofile-link.txt
+          test -n "$URL"
+
+      - name: Commit link to repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add gofile-link.txt
+          git commit -m "Add GoFile download link for build 29" || true
+          git push
