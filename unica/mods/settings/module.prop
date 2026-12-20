@@ -1,4 +1,4 @@
 id=settings
 name=ZineROM Settings
 author=@ZineFather
-description=Adds the ZineROM Settings homepage banner and About ZineROM page with dynamic device information, project links, and Arabic/English localization.
+description=Adds the ZineROM Settings homepage banner, About ZineROM page, and OTA Software Updates page with dynamic device information, project links, and Arabic/English localization.

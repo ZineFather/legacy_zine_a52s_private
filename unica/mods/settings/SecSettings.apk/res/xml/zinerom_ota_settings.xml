@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    android:title="@string/zinerom_ota_title">
+    <PreferenceCategory android:title="@string/zinerom_ota_category">
+        <Preference
+            android:key="zinerom_ota_current"
+            android:title="@string/zinerom_ota_current_title"
+            android:summary="@string/zinerom_unknown"
+            android:selectable="false" />
+        <Preference
+            android:key="zinerom_ota_check"
+            android:title="@string/zinerom_ota_check_title"
+            android:summary="@string/zinerom_ota_check_action" />
+        <Preference
+            android:key="zinerom_ota_status"
+            android:title="@string/zinerom_ota_status_title"
+            android:summary="@string/zinerom_ota_status_idle"
+            android:selectable="false" />
+        <Preference
+            android:key="zinerom_ota_download"
+            android:title="@string/zinerom_ota_download_title"
+            android:summary="@string/zinerom_ota_download_summary"
+            android:enabled="false" />
+        <Preference
+            android:key="zinerom_ota_install"
+            android:title="@string/zinerom_ota_install_title"
+            android:summary="@string/zinerom_ota_install_summary"
+            android:enabled="false" />
+    </PreferenceCategory>
+</PreferenceScreen>
