@@ -51,6 +51,50 @@ test -s "$KERNEL_OUT/dtbo.img"
 test -s "$KERNEL_OUT/vendor_boot.img"
 log "Zine Kernel with KernelSU Next is ready."
 
+log "Checking ZineROM merged Wallpaper Resources APK"
+WALLPAPER_APK="$SRC_DIR/unica/mods/wallpaper/wallpaper-res-merged.apk"
+WALLPAPER_MIN_SIZE=$((300 * 1024 * 1024))
+WALLPAPER_REPO_URL="https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-wallpapers-res/zinerom-wallpapers-res.apk"
+wallpaper_apk_valid() {
+    local apk="$1"
+    [ -s "$apk" ] || return 1
+    [ "$(stat -c %s "$apk")" -ge "$WALLPAPER_MIN_SIZE" ] || return 1
+    python3 - "$apk" <<'PY'
+import sys, zipfile
+try:
+    z = zipfile.ZipFile(sys.argv[1])
+    names = z.namelist()
+    ok = (
+        "resources.arsc" in names
+        and "AndroidManifest.xml" in names
+        and "res/raw/resources_info.json" in names
+        and not any(n.startswith("SEC-INF/") for n in names)
+    )
+    z.testzip()
+except Exception:
+    ok = False
+sys.exit(0 if ok else 1)
+PY
+}
+if wallpaper_apk_valid "$WALLPAPER_APK"; then
+    log "Merged wallpaper APK already present and valid."
+else
+    rm -f "$WALLPAPER_APK" "$WALLPAPER_APK.tmp"
+    if curl --fail --location --retry 3 --retry-delay 10 --silent --show-error --max-time 1200 \
+            "$WALLPAPER_REPO_URL" --output "$WALLPAPER_APK.tmp"; then
+        if wallpaper_apk_valid "$WALLPAPER_APK.tmp"; then
+            mv -f "$WALLPAPER_APK.tmp" "$WALLPAPER_APK"
+            log "Merged wallpaper APK downloaded ($(du -h "$WALLPAPER_APK" | cut -f1))."
+        else
+            rm -f "$WALLPAPER_APK.tmp"
+            log "WARNING: downloaded merged wallpaper APK failed validation; using bundled S21 wallpapers."
+        fi
+    else
+        rm -f "$WALLPAPER_APK.tmp"
+        log "WARNING: merged wallpaper APK is not available; using bundled S21 wallpapers."
+    fi
+fi
+
 log "Checking ZineROM Settings artwork"
 python3 - <<'PY'
 from pathlib import Path
