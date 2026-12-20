@@ -20,6 +20,20 @@
 # - DO NOT add the partition name at the start of any entry (eg. "/system/dpolicy_system")
 # - DO NOT add a slash at the start of any entry (eg. "/dpolicy_system")
 
+# Samsung Max VPN (preloaded from some CSC/OMC configurations, e.g. Brazil)
+SYSTEM_DEBLOAT+="
+system/app/SamsungMax
+system/priv-app/SamsungMax
+system/app/OperaMax
+system/priv-app/OperaMax
+"
+PRODUCT_DEBLOAT+="
+app/SamsungMax
+priv-app/SamsungMax
+app/OperaMax
+priv-app/OperaMax
+"
+
 # Overlays
 SYSTEM_DEBLOAT+="
 system/app/WifiRROverlayAppQC
