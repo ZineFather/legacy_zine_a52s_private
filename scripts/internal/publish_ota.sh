@@ -1,1 +1,1 @@
-$(cat /tmp/publish_ota.sh)
+PLACEHOLDER
