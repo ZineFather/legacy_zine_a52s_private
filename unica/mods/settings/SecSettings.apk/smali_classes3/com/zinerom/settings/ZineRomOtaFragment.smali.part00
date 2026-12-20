@@ -1,1 +1,400 @@
-PLACEHOLDER
+.class public Lcom/zinerom/settings/ZineRomOtaFragment;
+.super Lcom/android/settings/SettingsPreferenceFragment;
+.source "ZineRomOtaFragment.java"
+# static fields
+.field private static final KEY_CHECK:Ljava/lang/String; = "zinerom_ota_check"
+.field private static final KEY_CURRENT:Ljava/lang/String; = "zinerom_ota_current"
+.field private static final KEY_DOWNLOAD:Ljava/lang/String; = "zinerom_ota_download"
+.field private static final KEY_INSTALL:Ljava/lang/String; = "zinerom_ota_install"
+.field private static final KEY_STATUS:Ljava/lang/String; = "zinerom_ota_status"
+.field private static final PREFS_NAME:Ljava/lang/String; = "zinerom_ota"
+.field private static final PREF_MANIFEST:Ljava/lang/String; = "manifest"
+# instance fields
+.field private volatile busy:Z
+.field private manifest:Lorg/json/JSONObject;
+.field private updateFile:Ljava/io/File;
+# direct methods
+.method public constructor <init>()V
+    .registers 2
+    invoke-direct {p0}, Lcom/android/settings/SettingsPreferenceFragment;-><init>()V
+    const/4 v0, 0x0
+    iput-boolean v0, p0, Lcom/zinerom/settings/ZineRomOtaFragment;->busy:Z
+    const/4 v0, 0x0
+    iput-object v0, p0, Lcom/zinerom/settings/ZineRomOtaFragment;->manifest:Lorg/json/JSONObject;
+    iput-object v0, p0, Lcom/zinerom/settings/ZineRomOtaFragment;->updateFile:Ljava/io/File;
+    return-void
+.end method
+.method static synthetic access$000(Lcom/zinerom/settings/ZineRomOtaFragment;Landroidx/fragment/app/FragmentActivity;)V
+    .registers 2
+    invoke-direct {p0, p1}, Lcom/zinerom/settings/ZineRomOtaFragment;->doCheck(Landroidx/fragment/app/FragmentActivity;)V
+    return-void
+.end method
+.method static synthetic access$102(Lcom/zinerom/settings/ZineRomOtaFragment;Z)Z
+    .registers 2
+    iput-boolean p1, p0, Lcom/zinerom/settings/ZineRomOtaFragment;->busy:Z
+    return p1
+.end method
+.method static synthetic access$200(Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;)Ljava/lang/String;
+    .registers 2
+    invoke-static {p0, p1}, Lcom/zinerom/settings/ZineRomOtaFragment;->resString(Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object p0
+    return-object p0
+.end method
+.method static synthetic access$300(Lcom/zinerom/settings/ZineRomOtaFragment;Ljava/lang/String;Ljava/lang/String;)V
+    .registers 3
+    invoke-direct {p0, p1, p2}, Lcom/zinerom/settings/ZineRomOtaFragment;->setPrefSummary(Ljava/lang/String;Ljava/lang/String;)V
+    return-void
+.end method
+.method static synthetic access$400(Lcom/zinerom/settings/ZineRomOtaFragment;)V
+    .registers 1
+    invoke-direct {p0}, Lcom/zinerom/settings/ZineRomOtaFragment;->refreshState()V
+    return-void
+.end method
+.method static synthetic access$500(Lcom/zinerom/settings/ZineRomOtaFragment;Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;Lorg/json/JSONArray;J)V
+    .registers 6
+    invoke-direct/range {p0 .. p5}, Lcom/zinerom/settings/ZineRomOtaFragment;->doDownload(Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;Lorg/json/JSONArray;J)V
+    return-void
+.end method
+.method static synthetic access$600(Lcom/zinerom/settings/ZineRomOtaFragment;Ljava/lang/String;Z)V
+    .registers 3
+    invoke-direct {p0, p1, p2}, Lcom/zinerom/settings/ZineRomOtaFragment;->setPrefEnabled(Ljava/lang/String;Z)V
+    return-void
+.end method
+.method static synthetic access$700(Lcom/zinerom/settings/ZineRomOtaFragment;Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;)V
+    .registers 3
+    invoke-direct {p0, p1, p2}, Lcom/zinerom/settings/ZineRomOtaFragment;->doInstall(Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;)V
+    return-void
+.end method
+.method private currentBuild()Ljava/lang/String;
+    .registers 4
+    const-string v0, "ro.zinerom.build"
+    const-string v1, ""
+    invoke-static {v0, v1}, Landroid/os/SemSystemProperties;->get(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    if-eqz v0, :cond_14
+    invoke-virtual {v0}, Ljava/lang/String;->trim()Ljava/lang/String;
+    move-result-object v2
+    invoke-virtual {v2}, Ljava/lang/String;->length()I
+    move-result v2
+    if-nez v2, :cond_1a
+    :cond_14
+    const-string v0, "ro.zinerom.version"
+    invoke-static {v0, v1}, Landroid/os/SemSystemProperties;->get(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    :cond_1a
+    if-nez v0, :cond_1d
+    goto :goto_1e
+    :cond_1d
+    move-object v1, v0
+    :goto_1e
+    invoke-virtual {v1}, Ljava/lang/String;->trim()Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+.end method
+.method private doCheck(Landroidx/fragment/app/FragmentActivity;)V
+    .registers 5
+    :try_start_0
+    const-string v0, "zinerom_ota_manifest_url"
+    invoke-static {p1, v0}, Lcom/zinerom/settings/ZineRomOtaFragment;->resString(Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    if-eqz v0, :cond_5e
+    invoke-virtual {v0}, Ljava/lang/String;->length()I
+    move-result v1
+    if-eqz v1, :cond_5e
+    invoke-direct {p0, v0}, Lcom/zinerom/settings/ZineRomOtaFragment;->httpGet(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    new-instance v1, Lorg/json/JSONObject;
+    invoke-direct {v1, v0}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
+    const-string v0, "version"
+    const-string v2, ""
+    invoke-virtual {v1, v0, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    const-string v2, "parts"
+    invoke-virtual {v1, v2}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
+    move-result-object v2
+    invoke-virtual {v0}, Ljava/lang/String;->length()I
+    move-result v0
+    if-eqz v0, :cond_56
+    if-eqz v2, :cond_56
+    invoke-virtual {v2}, Lorg/json/JSONArray;->length()I
+    move-result v0
+    if-eqz v0, :cond_56
+    iput-object v1, p0, Lcom/zinerom/settings/ZineRomOtaFragment;->manifest:Lorg/json/JSONObject;
+    const-string v0, "zinerom_ota"
+    const/4 v2, 0x0
+    invoke-virtual {p1, v0, v2}, Landroidx/fragment/app/FragmentActivity;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    move-result-object v0
+    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+    move-result-object v0
+    const-string v2, "manifest"
+    invoke-virtual {v1}, Lorg/json/JSONObject;->toString()Ljava/lang/String;
+    move-result-object v1
+    invoke-interface {v0, v2, v1}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+    move-result-object v0
+    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V
+    new-instance v0, Lcom/zinerom/settings/ZineRomOtaFragment$2;
+    invoke-direct {v0, p0, p1}, Lcom/zinerom/settings/ZineRomOtaFragment$2;-><init>(Lcom/zinerom/settings/ZineRomOtaFragment;Landroidx/fragment/app/FragmentActivity;)V
+    invoke-virtual {p1, v0}, Landroidx/fragment/app/FragmentActivity;->runOnUiThread(Ljava/lang/Runnable;)V
+    goto :goto_7e
+    :cond_56
+    new-instance v0, Ljava/io/IOException;
+    const-string v1, "No update published yet"
+    invoke-direct {v0, v1}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
+    throw v0
+    :cond_5e
+    new-instance v0, Ljava/io/IOException;
+    const-string v1, "Missing manifest URL"
+    invoke-direct {v0, v1}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
+    throw v0
+    :try_end_66
+    .catchall {:try_start_0 .. :try_end_66} :catchall_66
+    :catchall_66
+    move-exception v0
+    invoke-virtual {v0}, Ljava/lang/Throwable;->getMessage()Ljava/lang/String;
+    move-result-object v1
+    if-nez v1, :cond_72
+    invoke-virtual {v0}, Ljava/lang/Throwable;->toString()Ljava/lang/String;
+    move-result-object v0
+    goto :goto_76
+    :cond_72
+    invoke-virtual {v0}, Ljava/lang/Throwable;->getMessage()Ljava/lang/String;
+    move-result-object v0
+    :goto_76
+    new-instance v1, Lcom/zinerom/settings/ZineRomOtaFragment$3;
+    invoke-direct {v1, p0, p1, v0}, Lcom/zinerom/settings/ZineRomOtaFragment$3;-><init>(Lcom/zinerom/settings/ZineRomOtaFragment;Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;)V
+    invoke-virtual {p1, v1}, Landroidx/fragment/app/FragmentActivity;->runOnUiThread(Ljava/lang/Runnable;)V
+    :goto_7e
+    return-void
+.end method
+.method private doDownload(Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;Lorg/json/JSONArray;J)V
+    .registers 28
+    move-object/from16 v11, p0
+    move-object/from16 v12, p1
+    invoke-direct/range {p0 .. p1}, Lcom/zinerom/settings/ZineRomOtaFragment;->otaDir(Landroidx/fragment/app/FragmentActivity;)Ljava/io/File;
+    move-result-object v0
+    new-instance v1, Ljava/lang/StringBuilder;
+    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
+    const-string v2, "ZineROM_OneUI7_A52s_build_"
+    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v1
+    move-object/from16 v2, p2
+    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v1
+    const-string v2, ".zip"
+    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v1
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v13
+    const-string v14, "zinerom_ota_status_error"
+    if-nez v0, :cond_42
+    new-instance v0, Ljava/lang/StringBuilder;
+    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
+    invoke-static {v12, v14}, Lcom/zinerom/settings/ZineRomOtaFragment;->resString(Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v0
+    const-string v1, " storage unavailable"
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v0
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v0
+    invoke-direct {v11, v12, v0}, Lcom/zinerom/settings/ZineRomOtaFragment;->finishDownloadError(Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;)V
+    return-void
+    :cond_42
+    new-instance v15, Ljava/io/File;
+    invoke-direct {v15, v0, v13}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+    new-instance v9, Ljava/io/File;
+    new-instance v1, Ljava/lang/StringBuilder;
+    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
+    invoke-virtual {v1, v13}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v1
+    const-string v2, ".tmp"
+    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v1
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v1
+    invoke-direct {v9, v0, v1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+    const-wide/16 v7, 0x0
+    cmp-long v1, p4, v7
+    if-lez v1, :cond_8b
+    :try_start_65
+    invoke-virtual {v0}, Ljava/io/File;->getUsableSpace()J
+    move-result-wide v1
+    cmp-long v1, v1, v7
+    if-lez v1, :cond_8b
+    invoke-virtual {v0}, Ljava/io/File;->getUsableSpace()J
+    move-result-wide v1
+    const-wide/32 v3, 0x6400000
+    add-long v3, p4, v3
+    cmp-long v1, v1, v3
+    if-gez v1, :cond_8b
+    const-string v0, "zinerom_ota_need_space"
+    invoke-static {v12, v0}, Lcom/zinerom/settings/ZineRomOtaFragment;->resString(Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    invoke-direct {v11, v12, v0}, Lcom/zinerom/settings/ZineRomOtaFragment;->finishDownloadError(Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;)V
+    :try_end_83
+    .catchall {:try_start_65 .. :try_end_83} :catchall_84
+    return-void
+    :catchall_84
+    move-exception v0
+    move-object v1, v0
+    move-object/from16 p2, v14
+    move-object v14, v9
+    goto/16 :goto_198
+    :cond_8b
+    :try_start_8b
+    invoke-virtual {v9}, Ljava/io/File;->exists()Z
+    move-result v1
+    :try_end_8f
+    .catchall {:try_start_8b .. :try_end_8f} :catchall_193
+    if-eqz v1, :cond_94
+    :try_start_91
+    invoke-virtual {v9}, Ljava/io/File;->delete()Z
+    :try_end_94
+    .catchall {:try_start_91 .. :try_end_94} :catchall_84
+    :cond_94
+    nop
+    const/4 v10, 0x0
+    move-wide/from16 v16, v7
+    move v5, v10
+    :goto_99
+    :try_start_99
+    invoke-virtual/range {p3 .. p3}, Lorg/json/JSONArray;->length()I
+    move-result v1
+    :try_end_9d
+    .catchall {:try_start_99 .. :try_end_9d} :catchall_193
+    const-string v2, ".part"
+    if-ge v5, v1, :cond_f2
+    move-object/from16 v6, p3
+    :try_start_a3
+    invoke-virtual {v6, v5}, Lorg/json/JSONArray;->getJSONObject(I)Lorg/json/JSONObject;
+    move-result-object v1
+    const-string v3, "url"
+    invoke-virtual {v1, v3}, Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v3
+    const-string v4, "size"
+    invoke-virtual {v1, v4, v7, v8}, Lorg/json/JSONObject;->optLong(Ljava/lang/String;J)J
+    move-result-wide v18
+    new-instance v4, Ljava/io/File;
+    new-instance v1, Ljava/lang/StringBuilder;
+    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
+    invoke-virtual {v1, v13}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v1
+    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v1
+    invoke-virtual {v1, v5}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    move-result-object v1
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v1
+    invoke-direct {v4, v0, v1}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+    :try_end_cd
+    .catchall {:try_start_a3 .. :try_end_cd} :catchall_193
+    move-object/from16 v1, p0
+    move-object/from16 v2, p1
+    move-object/from16 v20, v4
+    move/from16 v21, v5
+    move-wide/from16 v5, v18
+    move-wide/from16 v18, v7
+    move-wide/from16 v7, v16
+    move-object/from16 p2, v14
+    move-object v14, v9
+    move-wide/from16 v9, p4
+    :try_start_e0
+    invoke-direct/range {v1 .. v10}, Lcom/zinerom/settings/ZineRomOtaFragment;->downloadWithResume(Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;Ljava/io/File;JJJ)V
+    invoke-virtual/range {v20 .. v20}, Ljava/io/File;->length()J
+    move-result-wide v1
+    add-long v16, v16, v1
+    add-int/lit8 v5, v21, 0x1
+    move-object v9, v14
+    move-wide/from16 v7, v18
+    const/4 v10, 0x0
+    move-object/from16 v14, p2
+    goto :goto_99
+    :cond_f2
+    move-object/from16 p2, v14
+    move-object v14, v9
+    new-instance v1, Ljava/io/FileOutputStream;
+    invoke-direct {v1, v14}, Ljava/io/FileOutputStream;-><init>(Ljava/io/File;)V
+    const/high16 v3, 0x10000
+    new-array v3, v3, [B
+    const/4 v10, 0x0
+    :goto_ff
+    invoke-virtual/range {p3 .. p3}, Lorg/json/JSONArray;->length()I
+    move-result v4
+    if-ge v10, v4, :cond_13a
+    new-instance v4, Ljava/io/File;
+    new-instance v5, Ljava/lang/StringBuilder;
+    invoke-direct {v5}, Ljava/lang/StringBuilder;-><init>()V
+    invoke-virtual {v5, v13}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v5
+    invoke-virtual {v5, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v5
+    invoke-virtual {v5, v10}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    move-result-object v5
+    invoke-virtual {v5}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v5
+    invoke-direct {v4, v0, v5}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
+    new-instance v5, Ljava/io/FileInputStream;
+    invoke-direct {v5, v4}, Ljava/io/FileInputStream;-><init>(Ljava/io/File;)V
+    :goto_124
+    invoke-virtual {v5, v3}, Ljava/io/FileInputStream;->read([B)I
+    move-result v6
+    const/4 v7, -0x1
+    if-eq v6, v7, :cond_130
+    const/4 v7, 0x0
+    invoke-virtual {v1, v3, v7, v6}, Ljava/io/FileOutputStream;->write([BII)V
+    goto :goto_124
+    :cond_130
+    const/4 v7, 0x0
+    invoke-virtual {v5}, Ljava/io/FileInputStream;->close()V
+    invoke-virtual {v4}, Ljava/io/File;->delete()Z
+    add-int/lit8 v10, v10, 0x1
+    goto :goto_ff
+    :cond_13a
+    invoke-virtual {v1}, Ljava/io/FileOutputStream;->close()V
+    iget-object v0, v11, Lcom/zinerom/settings/ZineRomOtaFragment;->manifest:Lorg/json/JSONObject;
+    const-string v1, "sha256"
+    const-string v2, ""
+    invoke-virtual {v0, v1, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    if-eqz v0, :cond_16f
+    invoke-virtual {v0}, Ljava/lang/String;->length()I
+    move-result v1
+    if-lez v1, :cond_16f
+    const-string v1, "zinerom_ota_verifying"
+    invoke-static {v12, v1}, Lcom/zinerom/settings/ZineRomOtaFragment;->resString(Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    invoke-direct {v11, v12, v1}, Lcom/zinerom/settings/ZineRomOtaFragment;->postStatus(Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;)V
+    invoke-direct {v11, v14}, Lcom/zinerom/settings/ZineRomOtaFragment;->sha256(Ljava/io/File;)Ljava/lang/String;
+    move-result-object v1
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+    move-result v0
+    if-nez v0, :cond_16f
+    invoke-virtual {v14}, Ljava/io/File;->delete()Z
+    const-string v0, "zinerom_ota_checksum_failed"
+    invoke-static {v12, v0}, Lcom/zinerom/settings/ZineRomOtaFragment;->resString(Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    invoke-direct {v11, v12, v0}, Lcom/zinerom/settings/ZineRomOtaFragment;->finishDownloadError(Landroidx/fragment/app/FragmentActivity;Ljava/lang/String;)V
+    return-void
+    :cond_16f
+    invoke-virtual {v15}, Ljava/io/File;->exists()Z
+    move-result v0
+    if-eqz v0, :cond_178
+    invoke-virtual {v15}, Ljava/io/File;->delete()Z
+    :cond_178
+    invoke-virtual {v14, v15}, Ljava/io/File;->renameTo(Ljava/io/File;)Z
+    move-result v0
+    if-eqz v0, :cond_189
+    iput-object v15, v11, Lcom/zinerom/settings/ZineRomOtaFragment;->updateFile:Ljava/io/File;
+    new-instance v0, Lcom/zinerom/settings/ZineRomOtaFragment$5;
+    invoke-direct {v0, v11, v12}, Lcom/zinerom/settings/ZineRomOtaFragment$5;-><init>(Lcom/zinerom/settings/ZineRomOtaFragment;Landroidx/fragment/app/FragmentActivity;)V
+    invoke-virtual {v12, v0}, Landroidx/fragment/app/FragmentActivity;->runOnUiThread(Ljava/lang/Runnable;)V
+    goto :goto_1d2
+    :cond_189
+    new-instance v0, Ljava/io/IOException;
+    const-string v1, "Cannot move update file"
+    invoke-direct {v0, v1}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
+    throw v0
+    :try_end_191
+    .catchall {:try_start_e0 .. :try_end_191} :catchall_191
+    :catchall_191
