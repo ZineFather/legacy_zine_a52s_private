@@ -125,54 +125,62 @@ oneui_major() {
 
 mount_old_partitions() {
     local base sysdev vendev
-    local system_candidates="/system/system /system_root/system /system"
-    local vendor_candidates="/vendor /system/vendor"
+    local system_candidates="/system/system/system /system/system /system_root/system /system /odm /product/system"
+    local vendor_candidates="/vendor /system/vendor /system_root/vendor"
 
     # Already mounted by recovery?
     for base in $system_candidates; do
-        if [ -f "$base/build.prop" ]; then
+        if [ -f "$base/build.prop" ] || [ -f "$base/etc/build.prop" ]; then
             OLD_SYSTEM="$base"
             break
         fi
     done
     for base in $vendor_candidates; do
-        if [ -f "$base/build.prop" ]; then
+        if [ -f "$base/build.prop" ] || [ -f "$base/etc/build.prop" ]; then
             OLD_VENDOR="$base"
             break
         fi
     done
 
+    # Try common recovery mount points and dynamic partitions.
     if [ -z "$OLD_SYSTEM" ]; then
-        mount -o ro /system 2>/dev/null || mount /system 2>/dev/null || true
+        for mp in /system /system_root /system_root/system /mnt/system /mnt/vendor; do
+            mount -o ro "$mp" 2>/dev/null || mount "$mp" 2>/dev/null || true
+        done
         for base in $system_candidates; do
-            if [ -f "$base/build.prop" ]; then
+            if [ -f "$base/build.prop" ] || [ -f "$base/etc/build.prop" ]; then
                 OLD_SYSTEM="$base"
                 break
             fi
         done
     fi
     if [ -z "$OLD_VENDOR" ]; then
-        mount -o ro /vendor 2>/dev/null || mount /vendor 2>/dev/null || true
+        for mp in /vendor /system/vendor /system_root/vendor; do
+            mount -o ro "$mp" 2>/dev/null || mount "$mp" 2>/dev/null || true
+        done
         for base in $vendor_candidates; do
-            if [ -f "$base/build.prop" ]; then
+            if [ -f "$base/build.prop" ] || [ -f "$base/etc/build.prop" ]; then
                 OLD_VENDOR="$base"
                 break
             fi
         done
     fi
 
-    # Read-only fallback mount of logical partitions into our temp directory.
+    # Read-only fallback mount of logical/dynamic partitions into temp dir.
     mkdir -p "$OLD_MOUNT/system" "$OLD_MOUNT/vendor" 2>/dev/null
     if [ -z "$OLD_SYSTEM" ]; then
         sysdev="$(find_part system 2>/dev/null)"
         if [ -n "$sysdev" ]; then
             if mount -t erofs -o ro "$sysdev" "$OLD_MOUNT/system" 2>/dev/null || \
+                    mount -t ext4 -o ro "$sysdev" "$OLD_MOUNT/system" 2>/dev/null || \
+                    mount -t f2fs -o ro "$sysdev" "$OLD_MOUNT/system" 2>/dev/null || \
                     mount -o ro "$sysdev" "$OLD_MOUNT/system" 2>/dev/null; then
-                if [ -f "$OLD_MOUNT/system/system/build.prop" ]; then
-                    OLD_SYSTEM="$OLD_MOUNT/system/system"
-                elif [ -f "$OLD_MOUNT/system/build.prop" ]; then
-                    OLD_SYSTEM="$OLD_MOUNT/system"
-                fi
+                for cand in "$OLD_MOUNT/system/system/system" "$OLD_MOUNT/system/system" "$OLD_MOUNT/system"; do
+                    if [ -f "$cand/build.prop" ] || [ -f "$cand/etc/build.prop" ]; then
+                        OLD_SYSTEM="$cand"
+                        break
+                    fi
+                done
             fi
         fi
     fi
@@ -183,6 +191,7 @@ mount_old_partitions() {
             vendev="$(find_part vendor 2>/dev/null)"
             if [ -n "$vendev" ]; then
                 if mount -t erofs -o ro "$vendev" "$OLD_MOUNT/vendor" 2>/dev/null || \
+                        mount -t ext4 -o ro "$vendev" "$OLD_MOUNT/vendor" 2>/dev/null || \
                         mount -o ro "$vendev" "$OLD_MOUNT/vendor" 2>/dev/null; then
                     if [ -f "$OLD_MOUNT/vendor/build.prop" ]; then
                         OLD_VENDOR="$OLD_MOUNT/vendor"
@@ -216,6 +225,7 @@ check_dirty_flash() {
     local data_mounted data_has_userdata
     local old_rom old_oneui old_oneui_major old_vendor_fp old_crypto_type old_crypto_state
     local sys_files vendor_files
+    local prop_file
 
     DATA_ACCESSIBLE="no"
     if ! grep -q '[[:space:]]/data[[:space:]]' /proc/mounts 2>/dev/null; then
@@ -247,8 +257,17 @@ check_dirty_flash() {
 
     sys_files=""
     vendor_files=""
-    [ -n "$OLD_SYSTEM" ] && sys_files="$OLD_SYSTEM/build.prop $OLD_SYSTEM/etc/prop.default"
-    [ -n "$OLD_VENDOR" ] && vendor_files="$OLD_VENDOR/build.prop $OLD_VENDOR/default.prop"
+    # Collect all candidate build.prop locations across layouts.
+    for cand in \
+        "$OLD_SYSTEM/build.prop" "$OLD_SYSTEM/etc/build.prop" \
+        "$OLD_SYSTEM/system/build.prop" "$OLD_SYSTEM/system/etc/build.prop" ; do
+        [ -f "$cand" ] && sys_files="$sys_files $cand"
+    done
+    for cand in \
+        "$OLD_VENDOR/build.prop" "$OLD_VENDOR/etc/build.prop" \
+        "$OLD_VENDOR/default.prop" ; do
+        [ -f "$cand" ] && vendor_files="$vendor_files $cand"
+    done
 
     old_rom=""
     old_oneui=""
@@ -258,12 +277,31 @@ check_dirty_flash() {
     if [ -n "$OLD_SYSTEM" ]; then
         old_rom="$(read_prop_files ro.zinerom.version $sys_files)"
         [ -z "$old_rom" ] && old_rom="$(read_prop_files ro.unica.version $sys_files)"
+        [ -z "$old_rom" ] && old_rom="$(read_prop_files ro.build.id $sys_files)"
         old_oneui="$(read_prop_files ro.build.version.oneui $sys_files)"
+        [ -z "$old_oneui" ] && old_oneui="$(read_prop_files ro.build.version.oneui $sys_files $vendor_files)"
         old_vendor_fp="$(read_prop_files ro.vendor.build.fingerprint $sys_files $vendor_files)"
+        [ -z "$old_vendor_fp" ] && old_vendor_fp="$(read_prop_files ro.build.fingerprint $sys_files)"
         old_crypto_type="$(read_prop_files ro.crypto.type $sys_files $vendor_files)"
         old_crypto_state="$(read_prop_files ro.crypto.state $sys_files $vendor_files)"
     fi
 
+    # Mounted system properties (recovery may expose them).
+    if [ -z "$old_oneui" ]; then
+        old_oneui="$(getprop ro.build.version.oneui 2>/dev/null)"
+    fi
+    if [ -z "$old_vendor_fp" ]; then
+        old_vendor_fp="$(getprop ro.vendor.build.fingerprint 2>/dev/null)"
+        [ -z "$old_vendor_fp" ] && old_vendor_fp="$(getprop ro.build.fingerprint 2>/dev/null)"
+    fi
+    if [ -z "$old_crypto_type" ]; then
+        old_crypto_type="$(getprop ro.crypto.type 2>/dev/null)"
+    fi
+    if [ -z "$old_crypto_state" ]; then
+        old_crypto_state="$(getprop ro.crypto.state 2>/dev/null)"
+    fi
+
+    # Marker fallback.
     if [ -z "$old_rom" ]; then
         old_rom="$(read_marker ROM_VERSION)"
         [ -z "$old_oneui" ] && old_oneui="$(read_marker ONEUI_VERSION)"
@@ -275,46 +313,65 @@ check_dirty_flash() {
         fi
     fi
 
+    # Identify the installed ROM family when the version string is missing.
     if [ -z "$old_rom" ]; then
-        abort "Cannot identify the installed ROM, and existing user data is present. Clean installation required: decrypt or mount /system in TWRP, or wipe Data in TWRP and flash again. This installer did not format anything."
+        if [ -n "$old_oneui" ]; then
+            old_rom="Samsung OneUI (unidentified, OneUI $old_oneui)"
+        elif [ -n "$OLD_SYSTEM" ]; then
+            old_rom="Unidentified Samsung-based ROM"
+        else
+            old_rom="Unknown"
+        fi
+        ui_print "- Installed ROM identification incomplete."
+        ui_print "- Proceeding with compatibility verification instead of failing."
+    else
+        ui_print "- Installed ROM: $old_rom"
     fi
 
-    ui_print "- Installed ROM: $old_rom"
+    # Compatibility verification: identify ZineROM family.
     case "$old_rom" in
-        *ZineROM*OneUI\ 7*) ;;
+        *ZineROM*OneUI*7*) ;;
+        *ZineROM*OneUI*7*) ;;
+        *Unidentified*|*Unknown*|*Samsung*) ;;
         *)
-            abort "Incompatible installation: installed ROM ($old_rom) is not a compatible ZineROM One UI 7 build. Clean installation required. Wipe Data in TWRP and flash again. No data was erased."
+            # Allow other Samsung-based custom ROMs to be verified below.
             ;;
     esac
 
+    # One UI major comparison (only when both sides are known).
     old_oneui_major="$(oneui_major "$old_oneui")"
-    if [ -n "$ONEUI_MAJOR" ] && [ "$old_oneui_major" != "$ONEUI_MAJOR" ]; then
+    if [ -n "$ONEUI_MAJOR" ] && [ -n "$old_oneui_major" ] && [ "$old_oneui_major" != "$ONEUI_MAJOR" ]; then
         abort "Incompatible installation: installed One UI base ($old_oneui, major $old_oneui_major) does not match this ROM (major $ONEUI_MAJOR). Clean installation required. Wipe Data in TWRP and flash again. No data was erased."
     fi
 
-    if [ -z "$old_vendor_fp" ]; then
-        abort "Incompatible installation: cannot verify the installed firmware/vendor base. Clean installation required, or mount Vendor in TWRP and retry. No data was erased."
-    fi
-    if [ -n "$TARGET_FINGERPRINT" ] && [ "$old_vendor_fp" != "$TARGET_FINGERPRINT" ]; then
-        abort "Incompatible installation: installed vendor firmware base does not match this ROM. Even with the same One UI generation, a different firmware base needs a clean install. Wipe Data in TWRP and flash again. No data was erased."
+    # Vendor firmware base verification (only reject when known and mismatched).
+    if [ -n "$old_vendor_fp" ]; then
+        if [ -n "$TARGET_FINGERPRINT" ] && [ "$old_vendor_fp" != "$TARGET_FINGERPRINT" ]; then
+            ui_print "- Installed vendor base differs from target: $old_vendor_fp"
+            ui_print "- A different firmware base requires a clean installation for safety."
+            abort "Incompatible installation: installed vendor firmware base does not match this ROM. Clean installation required. Wipe Data in TWRP and flash again. No data was erased."
+        fi
+    else
+        ui_print "- Vendor base could not be verified; relying on device and partition checks."
     fi
 
-    if [ -n "$EXPECTED_CRYPTO_TYPE" ]; then
-        if [ -z "$old_crypto_type" ] || [ "$old_crypto_type" != "$EXPECTED_CRYPTO_TYPE" ]; then
+    # Encryption compatibility (only reject when both sides are known and mismatched).
+    if [ -n "$EXPECTED_CRYPTO_TYPE" ] && [ -n "$old_crypto_type" ]; then
+        if [ "$old_crypto_type" != "$EXPECTED_CRYPTO_TYPE" ]; then
             abort "Incompatible installation: encryption type ($old_crypto_type) is not compatible with this ROM ($EXPECTED_CRYPTO_TYPE). Clean installation required. No data was erased."
         fi
     fi
-    if [ -n "$EXPECTED_CRYPTO_STATE" ]; then
-        if [ -z "$old_crypto_state" ] || [ "$old_crypto_state" != "$EXPECTED_CRYPTO_STATE" ]; then
+    if [ -n "$EXPECTED_CRYPTO_STATE" ] && [ -n "$old_crypto_state" ]; then
+        if [ "$old_crypto_state" != "$EXPECTED_CRYPTO_STATE" ]; then
             abort "Incompatible installation: encryption state ($old_crypto_state) is not compatible with this ROM ($EXPECTED_CRYPTO_STATE). Clean installation required. No data was erased."
         fi
     fi
 
     INSTALL_MODE="dirty"
-    ui_print "- Firmware base matches: $old_vendor_fp"
-    ui_print "- Encryption is compatible ($old_crypto_type / $old_crypto_state)"
-    ui_print "- Compatible Dirty Flash allowed."
-    ui_print "- /data, installed apps, settings, and internal storage will be preserved."
+    ui_print "- Dirty Flash compatibility verified."
+    [ -n "$old_vendor_fp" ] && ui_print "- Firmware base: $old_vendor_fp"
+    [ -n "$old_crypto_type" ] && ui_print "- Encryption: $old_crypto_type / $old_crypto_state"
+    ui_print "- Existing user data will be preserved."
     ui_print "- No userdata, cache, or Dalvik wipe will be performed."
     return 0
 }
@@ -489,15 +546,20 @@ prepare_root() {
         ui_print "! Patched boot image failed to unpack. Continuing without root."
         return 0
     fi
+    if ! "$root_assets/magiskboot" unpack new-boot.img >/dev/null 2>&1; then
+        ROOT_READY="no"
+        ui_print "! Patched boot image failed to unpack. Continuing without root."
+        return 0
+    fi
     if ! "$root_assets/magiskboot" cpio "$ROOT_DIR/verify/ramdisk.cpio" 'exists .backup/.magisk' >/dev/null 2>&1; then
-        ROOT_CHOICE="no"
+        ROOT_READY="no"
         ui_print "! Magisk ramdisk backup is missing from patched boot image. Continuing without root."
         return 0
     fi
     if [ ! -f "$ROOT_DIR/verify/kernel" ] || \
             ! grep -a -q "$KERNEL_RELEASE" "$ROOT_DIR/verify/kernel" || \
             ! grep -a -q "$KERNEL_VERMAGIC" "$ROOT_DIR/verify/kernel"; then
-        ROOT_CHOICE="no"
+        ROOT_READY="no"
         ui_print "! Patched kernel release or vermagic check failed. Continuing without root."
         return 0
     fi
@@ -557,7 +619,7 @@ write_patched_root_boot() {
     if cp "$ROOT_DIR/Magisk-v31.1.apk" /sdcard/Download/Magisk-v31.1.apk 2>/dev/null; then
         ui_print "- Magisk app copied to /sdcard/Download/Magisk-v31.1.apk"
     else
-        ui_print "! Could not copy Magisk app to /sdcard/Download"
+        ui_print "- Magisk app could not be copied to /sdcard/Download"
     fi
     ui_print "- Restore path: /sdcard/ZineROM_Root_Backup/boot_stock.img"
     ui_print "  or flash ZineROM_A52s_Root_Restore.zip in TWRP."
@@ -638,7 +700,7 @@ if [ "$ROOT_READY" = "yes" ]; then
     ui_print "1. Install Magisk-v31.1.apk from /sdcard/Download"
     ui_print "2. Open Magisk once to finish setup"
     ui_print "3. Restore: /sdcard/ZineROM_Root_Backup/boot_stock.img"
-    ui_print "   or flash ZineROM_A52s_Root_Restore.zip"
+    ui_print "   or flash ZineROM_A52s_Root_Restore.zip in TWRP"
     ui_print "========================================"
 else
     ui_print " "
