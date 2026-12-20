@@ -1,4 +1,4 @@
 id=wallpaper
-name=Default wallpapers
-author=salvogiangri
-description=Adds custom default wallpapers.
+name=ZineROM Wallpapers (all devices)
+author=salvogiangri, ZineFather
+description=Adds merged default wallpapers (static + live) from Galaxy S/A/M devices, plus bundled S21 fallback.
