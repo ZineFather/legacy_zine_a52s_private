@@ -1,4 +1,4 @@
-id=zine_kernel_a52sxq
-name=Zine Kernel Optimized
-author=@ZineFather
-description=Zine Kernel Optimized for Galaxy A52s 5G (Rio 5.4.290 base, release string rebranded at kernel level).
+id=rio
+name=Zine Kernel Optimized a52sxq
+author=utkustnr
+description=Rio kernel for Galaxy A52s 5G; displayed label: Zine Kernel Optimized a52sxq 5.4.
