@@ -33,15 +33,17 @@ jobs:
             --output /tmp/gofile-response.json
           URL=$(jq -r '.data.downloadPage // .data.page // empty' /tmp/gofile-response.json)
           echo "GoFile URL: $URL"
-          echo "$URL" > gofile-link.txt
+          echo "$URL" > /tmp/gofile-url.txt
           test -n "$URL"
 
-      - name: Commit link to repo
+      - name: Save link via GitHub API
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
-          git add gofile-link.txt
-          git commit -m "Add GoFile download link for build 29" || true
-          git push
+          URL=$(cat /tmp/gofile-url.txt)
+          CONTENT=$(printf '%s' "$URL" | base64 -w0)
+          curl -sS -X PUT \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/contents/gofile-link.txt \
+            -d "{\"message\":\"Add GoFile download link for build 29\",\"content\":\"$CONTENT\",\"branch\":\"base-a73\"}"
