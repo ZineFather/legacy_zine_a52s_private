@@ -1,18 +1,33 @@
-# Reassemble the verified S21 Wallpaper Resources APK from GitHub-safe binary parts.
-WALLPAPER_PARTS=("$SRC_DIR/unica/mods/wallpaper"/wallpaper-res.apk.part-*)
-if [ "${#WALLPAPER_PARTS[@]}" -ne 3 ]; then
-    LOGE "Expected exactly three S21 wallpaper-res APK parts"
-    exit 1
+# ZineROM merged Wallpaper Resources (all devices) if prepared by the build,
+# otherwise fall back to the bundled S21 Wallpaper Resources APK parts.
+WALLPAPER_MERGED="$SRC_DIR/unica/mods/wallpaper/wallpaper-res-merged.apk"
+WALLPAPER_USE_MERGED=false
+if [ -s "$WALLPAPER_MERGED" ] && unzip -tqq "$WALLPAPER_MERGED" > /dev/null 2>&1; then
+    if unzip -l "$WALLPAPER_MERGED" 2> /dev/null | grep -q "res/raw/resources_info.json"; then
+        WALLPAPER_USE_MERGED=true
+    fi
 fi
 
 WALLPAPER_TMP="$(mktemp -d)"
 WALLPAPER_APK="$WALLPAPER_TMP/wallpaper-res.apk"
-cat "${WALLPAPER_PARTS[@]}" > "$WALLPAPER_APK"
-printf '%s  %s\n' "5ae8697d57ca9637b3fb4095074183fcf99de93706f13d04a386092170b7ffbe" "$WALLPAPER_APK" | sha256sum --check --status || {
-    rm -rf "$WALLPAPER_TMP"
-    LOGE "S21 Wallpaper Resources APK checksum mismatch"
-    exit 1
-}
+if $WALLPAPER_USE_MERGED; then
+    LOG "- Using merged ZineROM wallpaper-res APK (all devices)"
+    cp "$WALLPAPER_MERGED" "$WALLPAPER_APK"
+else
+    WALLPAPER_PARTS=("$SRC_DIR/unica/mods/wallpaper"/wallpaper-res.apk.part-*)
+    if [ "${#WALLPAPER_PARTS[@]}" -ne 3 ]; then
+        LOGE "Expected exactly three S21 wallpaper-res APK parts"
+        exit 1
+    fi
+
+    LOG "- Merged wallpaper APK not available, using bundled S21 wallpaper-res APK"
+    cat "${WALLPAPER_PARTS[@]}" > "$WALLPAPER_APK"
+    printf '%s  %s\n' "5ae8697d57ca9637b3fb4095074183fcf99de93706f13d04a386092170b7ffbe" "$WALLPAPER_APK" | sha256sum --check --status || {
+        rm -rf "$WALLPAPER_TMP"
+        LOGE "S21 Wallpaper Resources APK checksum mismatch"
+        exit 1
+    }
+fi
 
 mkdir -p "$WALLPAPER_TMP/system/priv-app/wallpaper-res"
 cp "$WALLPAPER_APK" "$WALLPAPER_TMP/system/priv-app/wallpaper-res/wallpaper-res.apk"
@@ -54,7 +69,7 @@ RESIZE_APK()
             -crf 18 -movflags use_metadata_tags -map_metadata 0 \
             -vf "scale=$MP4_RES,setsar=1:1" -video_track_timescale 60000 \
             "$(dirname "$f")/temp.mp4" &> /dev/null
-        mv -f "$(dirname "$f")/temp.mp4" "$f"
+        mv -f "$(dirname "$f")/temp.webp" "$f"
     done
 
     if [ "$NULLGLOB_WAS_SET" = "false" ]; then
@@ -63,4 +78,5 @@ RESIZE_APK()
 }
 # ]
 
-RESIZE_APK
+# The merged APK is already resized/encoded by scripts/internal/build_wallpapers.sh.
+! $WALLPAPER_USE_MERGED && RESIZE_APK
