@@ -107,7 +107,16 @@ required = [
     "zinerom_landscape_bg.png",
     "zinerom_logo.png",
 ]
-if all((art / name).is_file() and (art / name).stat().st_size > 0 for name in required):
+def valid_png(path):
+    try:
+        if path.stat().st_size < 15000:
+            return False
+        with path.open("rb") as fh:
+            return fh.read(8) == b"\x89PNG\r\n\x1a\n"
+    except Exception:
+        return False
+
+if all(valid_png(art / name) for name in required):
     print("Settings artwork already present.")
     raise SystemExit(0)
 
