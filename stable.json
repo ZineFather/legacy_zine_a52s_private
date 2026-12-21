@@ -1,32 +1,32 @@
 {
   "schema": 1,
-  "version": "34",
-  "build_date": "2026-12-20",
+  "version": "35",
+  "build_date": "2026-12-21",
   "name": "ZineROM OneUI 7",
   "filename": "ZineROM_OneUI7_A52s_S23.zip",
-  "size": 5350558904,
-  "sha256": "3d5b5648404045b5e2512f2d42db8b4dd8375c12dc7ecff8975521d065c6f2de",
-  "changelog": "ZineROM OneUI 7 build 34",
-  "release_tag": "zinerom-ota-34",
-  "release_url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/tag/zinerom-ota-34",
+  "size": 5359982667,
+  "sha256": "df5a7c5ae8c3c809fc0bb1b63be0f393bf74f8d88d3c3e6e0dd6ecff3636e061",
+  "changelog": "ZineROM OneUI 7 build 35",
+  "release_tag": "zinerom-ota-35",
+  "release_url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/tag/zinerom-ota-35",
   "parts": [
     {
       "name": "part-00",
-      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-34/part-00",
+      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-35/part-00",
       "size": 1887436800,
-      "sha256": "a930ae5306b13f76ea72fe805b83465569fe529c8cad8f72a83048f44e95e8ad"
+      "sha256": "2eafc9ac526a77bf081110b1a2aceec4b8fd0f8c0aae07e35d08f69176d7c5a0"
     },
     {
       "name": "part-01",
-      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-34/part-01",
+      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-35/part-01",
       "size": 1887436800,
-      "sha256": "23517bc9e86af393db0c3db3a46838e7182b0a82ffe011eacb803fedb5caec87"
+      "sha256": "081a30f0efe31c4ec3332183f8c015dc3ed83e8c2fee645b4937b321d4463d31"
     },
     {
       "name": "part-02",
-      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-34/part-02",
-      "size": 1575685304,
-      "sha256": "d4ea6e6252537c0bcfb63d47f782b223c70ee0934d2932f050fee280f04b64cb"
+      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-35/part-02",
+      "size": 1585109067,
+      "sha256": "2242a77ce040393f92d518b4b3b82c45f3542b4626b741ca298dc6cc577093cd"
     }
   ]
 }
