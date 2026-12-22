@@ -120,9 +120,17 @@ if all(valid_png(art / name) for name in required):
     print("Settings artwork already present.")
     raise SystemExit(0)
 
-from PIL import Image, ImageDraw
+try:
+    from PIL import Image, ImageDraw
+except ImportError:
+    print("Pillow is not installed; skipping ZineROM Settings artwork regeneration.")
+    raise SystemExit(0)
 
 source = root / "readme-res/file_00000000920472468c600f5ff5ddbb49.png"
+if not source.is_file():
+    print("Source artwork is missing; skipping ZineROM Settings artwork regeneration.")
+    raise SystemExit(0)
+
 img = Image.open(source).convert("RGB")
 
 def cover(image, width, height):
