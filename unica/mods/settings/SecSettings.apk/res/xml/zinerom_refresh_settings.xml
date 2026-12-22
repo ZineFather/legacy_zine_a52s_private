@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    android:title="@string/zinerom_refresh_title">
+    <PreferenceCategory android:title="@string/zinerom_refresh_category">
+        <ListPreference
+            android:key="zinerom_refresh_mode"
+            android:title="@string/zinerom_refresh_title"
+            android:summary="@string/zinerom_refresh_summary"
+            android:entries="@array/zinerom_refresh_entries"
+            android:entryValues="@array/zinerom_refresh_values"
+            android:defaultValue="touch"
+            android:dialogTitle="@string/zinerom_refresh_title" />
+    </PreferenceCategory>
+</PreferenceScreen>

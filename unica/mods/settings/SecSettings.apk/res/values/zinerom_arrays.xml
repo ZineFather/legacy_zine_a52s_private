@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="zinerom_refresh_entries">
+        <item>@string/zinerom_refresh_mode_native</item>
+        <item>@string/zinerom_refresh_mode_touch</item>
+        <item>@string/zinerom_refresh_mode_light</item>
+    </string-array>
+    <string-array name="zinerom_refresh_values">
+        <item>native</item>
+        <item>touch</item>
+        <item>light</item>
+    </string-array>
+</resources>

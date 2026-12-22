@@ -64,4 +64,10 @@
     <string name="zinerom_ota_rebooting">إعادة التشغيل إلى TWRP لتثبيت التحديث. إذا طلب TWRP قفل الشاشة فأدخله وسيبدأ التثبيت تلقائياً.</string>
     <string name="zinerom_ota_no_root">صلاحيات Root غير متاحة. أعد التشغيل إلى TWRP وثبّت هذا الملف يدوياً:</string>
     <string name="zinerom_ota_manifest_url">https://raw.githubusercontent.com/ZineFather/legacy_zine_a52s_private/ota-manifest/stable.json</string>
+    <string name="zinerom_refresh_title">معدل التحديث</string>
+    <string name="zinerom_refresh_summary">اختر نمط معدل تحديث الشاشة</string>
+    <string name="zinerom_refresh_category">الشاشة</string>
+    <string name="zinerom_refresh_mode_native">الأصلي (60 هرتز)</string>
+    <string name="zinerom_refresh_mode_touch">اللمس (120 هرتز عند اللمس، 60 هرتز عند الخمول)</string>
+    <string name="zinerom_refresh_mode_light">خفيف (45 هرتز)</string>
 </resources>

@@ -68,4 +68,10 @@
     <string name="zinerom_ota_rebooting">Rebooting to TWRP to install the update. If TWRP asks for your screen lock, enter it and the installation starts automatically.</string>
     <string name="zinerom_ota_no_root">Root is not available. Reboot to TWRP and flash this file manually:</string>
     <string name="zinerom_ota_manifest_url">https://raw.githubusercontent.com/ZineFather/legacy_zine_a52s_private/ota-manifest/stable.json</string>
+    <string name="zinerom_refresh_title">Refresh Rate</string>
+    <string name="zinerom_refresh_summary">Choose the display refresh rate mode</string>
+    <string name="zinerom_refresh_category">Display</string>
+    <string name="zinerom_refresh_mode_native">Native (60 Hz)</string>
+    <string name="zinerom_refresh_mode_touch">Touch (120 Hz on touch, 60 Hz idle)</string>
+    <string name="zinerom_refresh_mode_light">Light (45 Hz)</string>
 </resources>

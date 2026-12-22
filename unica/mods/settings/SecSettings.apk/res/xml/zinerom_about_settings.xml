@@ -6,6 +6,13 @@
         android:key="zinerom_about_header"
         android:layout="@layout/zinerom_about_header"
         android:selectable="false" />
+    <PreferenceCategory android:title="@string/zinerom_refresh_category">
+        <Preference
+            android:key="zinerom_refresh"
+            android:title="@string/zinerom_refresh_title"
+            android:summary="@string/zinerom_refresh_summary"
+            android:fragment="com.zinerom.settings.ZineRomRefreshFragment" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/zinerom_about_category">
         <Preference
             android:key="zinerom_project"

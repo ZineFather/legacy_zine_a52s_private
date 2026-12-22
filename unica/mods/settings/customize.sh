@@ -46,8 +46,12 @@ new_files = [
     "res/layout/zinerom_about_header.xml",
     "res/xml/zinerom_about_settings.xml",
     "res/xml/zinerom_ota_settings.xml",
+    "res/xml/zinerom_refresh_settings.xml",
+    "res/values/zinerom_arrays.xml",
+    "res/values-ar/zinerom_arrays.xml",
     "smali_classes3/com/zinerom/settings/ZineRomAboutFragment.smali",
     "smali_classes3/com/zinerom/settings/ZineRomOtaFragment.smali",
+    "smali_classes3/com/zinerom/settings/ZineRomRefreshFragment.smali",
 ]
 for rel in new_files:
     src = mod / rel
@@ -149,6 +153,7 @@ en_text = (apk / "res/values/strings.xml").read_text(encoding="utf-8")
 ar_text = (apk / "res/values-ar/strings.xml").read_text(encoding="utf-8")
 about_text = (apk / "res/xml/zinerom_about_settings.xml").read_text(encoding="utf-8")
 ota_text = (apk / "res/xml/zinerom_ota_settings.xml").read_text(encoding="utf-8")
+refresh_text = (apk / "res/xml/zinerom_refresh_settings.xml").read_text(encoding="utf-8")
 smali_text = (apk / "smali_classes3/com/zinerom/settings/ZineRomAboutFragment.smali").read_text(encoding="utf-8")
 
 checks = {
@@ -174,6 +179,12 @@ checks = {
     "OTA check key": "zinerom_ota_check" in ota_text,
     "OTA download key": "zinerom_ota_download" in ota_text,
     "OTA install key": "zinerom_ota_install" in ota_text,
+    "refresh page XML": (apk / "res/xml/zinerom_refresh_settings.xml").is_file(),
+    "refresh fragment": (apk / "smali_classes3/com/zinerom/settings/ZineRomRefreshFragment.smali").is_file(),
+    "refresh entry in about page": "zinerom_refresh" in about_text,
+    "refresh mode key": "zinerom_refresh_mode" in refresh_text,
+    "refresh entries array": "zinerom_refresh_entries" in (apk / "res/values/zinerom_arrays.xml").read_text(encoding="utf-8"),
+    "refresh values array": "zinerom_refresh_values" in (apk / "res/values/zinerom_arrays.xml").read_text(encoding="utf-8"),
     "support group URL": links.get("SUPPORT_GROUP_URL", "") in en_text,
     "telegram group URL": links.get("TELEGRAM_GROUP_URL", "") in en_text,
     "updates channel URL": links.get("UPDATES_CHANNEL_URL", "") in en_text,
