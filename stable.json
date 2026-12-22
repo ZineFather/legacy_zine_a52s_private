@@ -1,32 +1,32 @@
 {
   "schema": 1,
-  "version": "37",
+  "version": "39",
   "build_date": "2026-12-22",
   "name": "ZineROM OneUI 7",
   "filename": "ZineROM_OneUI7_A52s_S23.zip",
-  "size": 5360586929,
-  "sha256": "6025936d7ad20ca188bc9f57e2218234e7cc7af3be894f41e2e8aa9cfe5f8b11",
-  "changelog": "ZineROM OneUI 7 build 37",
-  "release_tag": "zinerom-ota-37",
-  "release_url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/tag/zinerom-ota-37",
+  "size": 5360794684,
+  "sha256": "9a7685b07aaacbc2b2bbbc686e2dbb7aa28c29121d9e5566d27b93d6f358018c",
+  "changelog": "ZineROM OneUI 7 build 39",
+  "release_tag": "zinerom-ota-39",
+  "release_url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/tag/zinerom-ota-39",
   "parts": [
     {
       "name": "part-00",
-      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-37/part-00",
+      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-39/part-00",
       "size": 1887436800,
-      "sha256": "1493203ad128724e477262d54261a3fb5dca35a7ff4e316f68b0b4f3b96c4bed"
+      "sha256": "c05ca9a3339993e09d35b0bc38e5926d3a54a7b38e8a7586586548157fc575d0"
     },
     {
       "name": "part-01",
-      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-37/part-01",
+      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-39/part-01",
       "size": 1887436800,
-      "sha256": "1109aa895e84479b38dcecef5859875a6f57d44b8107a9ab0ff60f8a2b231e5a"
+      "sha256": "f7867863111eb2a73b7e754cbb187322444f176fa8e6a50afa5b208ece606c99"
     },
     {
       "name": "part-02",
-      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-37/part-02",
-      "size": 1585713329,
-      "sha256": "3151a93378f1cd67d5c10da625d74dc9dddf5ed247d99df25b0c7cd15e30f67f"
+      "url": "https://github.com/ZineFather/legacy_zine_a52s_private/releases/download/zinerom-ota-39/part-02",
+      "size": 1585921084,
+      "sha256": "f4f117fc55fc8d20255de899cd900ede0bb21b495b58fd45896712ef250761d9"
     }
   ]
 }
