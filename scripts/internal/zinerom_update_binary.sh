@@ -526,9 +526,19 @@ DEVICE="$(getprop ro.product.device)"
 MODEL="$(getprop ro.boot.em.model)"
 [ -z "$MODEL" ] && MODEL="$(getprop ro.product.model)"
 DEVICE_OK="no"
-if [ "$DEVICE" = "$TARGET_CODENAME" ]; then
-    DEVICE_OK="yes"
-else
+# Accept the native A52s codename plus common aliases used by AOSP/UN1CA/stock builds.
+for accepted in "$TARGET_CODENAME" "a52s" "a528b"; do
+    if [ "$DEVICE" = "$accepted" ]; then
+        DEVICE_OK="yes"
+        break
+    fi
+done
+if [ "$DEVICE_OK" != "yes" ]; then
+    case "$MODEL" in
+        SM-A528*|A528*|*A528*) DEVICE_OK="yes" ;;
+    esac
+fi
+if [ "$DEVICE_OK" != "yes" ]; then
     for model in $TARGET_MODELS; do
         if [ "$MODEL" = "$model" ]; then
             DEVICE_OK="yes"
