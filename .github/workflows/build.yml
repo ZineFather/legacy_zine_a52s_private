@@ -50,12 +50,12 @@ jobs:
           sudo docker builder prune -a
 
       - name: Free disk space (2/3)
-        uses: jlumbroso/free-disk-space@main
+        uses: jlumbroso/free-disk-space@36e9a5af4eddb91fc11aec4c6f6f79b3cc0cb523
         with:
           tool-cache: true
 
       - name: Free disk space (3/3)
-        uses: rokibhasansagar/slimhub_actions@main
+        uses: rokibhasansagar/slimhub_actions@c2a6e4317d3de2b623ac7395b05e9d2149e8289b
         with:
           retain: 'compiler_cmake'
 
