@@ -406,7 +406,7 @@ GENERATE_UPDATER_SCRIPT()
         else
             echo -n 'getprop("ro.product.device") == "'
             echo -n "$TARGET_CODENAME"
-            echo -n '" || abort("E3004: This package is for \"'
+            echo -n '" || getprop("ro.product.device") == "a52s" || abort("E3004: This package is for \"'
             echo -n "$TARGET_CODENAME"
             echo    '\" devices; this is a \"" + getprop("ro.product.device") + "\".");'
         fi
