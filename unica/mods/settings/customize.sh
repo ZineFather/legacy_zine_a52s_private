@@ -21,6 +21,22 @@ mod = pathlib.Path(sys.argv[2]) / "SecSettings.apk"
 if not mod.is_dir():
     raise SystemExit(f"ZineROM Settings overlay not found: {mod}")
 
+# The OTA fragment is stored as split parts. Part 02 duplicates the tail of
+# part 01, so reassemble the fragment from parts 00, 01 and 03.
+ota_fragment = mod / "smali_classes3/com/zinerom/settings/ZineRomOtaFragment.smali"
+if not ota_fragment.is_file():
+    ota_dir = ota_fragment.parent
+    ota_parts = [
+        ota_dir / "ZineRomOtaFragment.smali.part00",
+        ota_dir / "ZineRomOtaFragment.smali.part01",
+        ota_dir / "ZineRomOtaFragment.smali.part03",
+    ]
+    missing_parts = [p.name for p in ota_parts if not p.is_file()]
+    if missing_parts:
+        raise SystemExit("Missing ZineROM OTA fragment parts: " + ", ".join(missing_parts))
+    ota_fragment.write_bytes(b"".join(p.read_bytes() for p in ota_parts))
+    print("Reassembled ZineRomOtaFragment.smali from parts")
+
 # Add new resources and smali without replacing any original Samsung file.
 new_files = [
     "res/drawable-nodpi/zinerom_logo.png",
@@ -29,12 +45,22 @@ new_files = [
     "res/layout/zinerom_settings_header.xml",
     "res/layout/zinerom_about_header.xml",
     "res/xml/zinerom_about_settings.xml",
+    "res/xml/zinerom_ota_settings.xml",
     "smali_classes3/com/zinerom/settings/ZineRomAboutFragment.smali",
+    "smali_classes3/com/zinerom/settings/ZineRomOtaFragment.smali",
 ]
 for rel in new_files:
     src = mod / rel
     if not src.is_file():
         raise SystemExit(f"Missing ZineROM Settings overlay file: {rel}")
+    dst = apk / rel
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, dst)
+    print(f"Added {rel}")
+
+# Copy every ZineRomOtaFragment inner-class smali file.
+for src in sorted((mod / "smali_classes3/com/zinerom/settings").glob("ZineRomOtaFragment$*.smali")):
+    rel = "smali_classes3/com/zinerom/settings/" + src.name
     dst = apk / rel
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dst)
@@ -122,13 +148,18 @@ if not links:
 en_text = (apk / "res/values/strings.xml").read_text(encoding="utf-8")
 ar_text = (apk / "res/values-ar/strings.xml").read_text(encoding="utf-8")
 about_text = (apk / "res/xml/zinerom_about_settings.xml").read_text(encoding="utf-8")
+ota_text = (apk / "res/xml/zinerom_ota_settings.xml").read_text(encoding="utf-8")
 smali_text = (apk / "smali_classes3/com/zinerom/settings/ZineRomAboutFragment.smali").read_text(encoding="utf-8")
 
 checks = {
     "banner preference": "zinerom_about" in top_xml.read_text(encoding="utf-8"),
     "about page XML": (apk / "res/xml/zinerom_about_settings.xml").is_file(),
     "about fragment": (apk / "smali_classes3/com/zinerom/settings/ZineRomAboutFragment.smali").is_file(),
+    "OTA page XML": (apk / "res/xml/zinerom_ota_settings.xml").is_file(),
+    "OTA fragment": (apk / "smali_classes3/com/zinerom/settings/ZineRomOtaFragment.smali").is_file(),
+    "OTA inner classes": len(list((apk / "smali_classes3/com/zinerom/settings").glob("ZineRomOtaFragment$*.smali"))) >= 12,
     "English strings": "About ZineROM" in en_text,
+    "OTA English strings": "Software Updates" in en_text,
     "Arabic strings": "حول ZineROM" in ar_text,
     "Arabic support group": "مجموعة الدعم" in ar_text,
     "Arabic telegram channel": "قناة تيليجرام" in ar_text,
@@ -138,6 +169,11 @@ checks = {
     "support group entry": "zinerom_support_group" in about_text,
     "telegram group entry": "zinerom_telegram_group" in about_text,
     "updates channel entry": "zinerom_updates_channel" in about_text,
+    "OTA entry in about page": "zinerom_ota" in about_text,
+    "OTA current key": "zinerom_ota_current" in ota_text,
+    "OTA check key": "zinerom_ota_check" in ota_text,
+    "OTA download key": "zinerom_ota_download" in ota_text,
+    "OTA install key": "zinerom_ota_install" in ota_text,
     "support group URL": links.get("SUPPORT_GROUP_URL", "") in en_text,
     "telegram group URL": links.get("TELEGRAM_GROUP_URL", "") in en_text,
     "updates channel URL": links.get("UPDATES_CHANNEL_URL", "") in en_text,
