@@ -70,4 +70,8 @@
     <string name="zinerom_refresh_mode_native">الأصلي (60 هرتز)</string>
     <string name="zinerom_refresh_mode_touch">اللمس (120 هرتز عند اللمس، 60 هرتز عند الخمول)</string>
     <string name="zinerom_refresh_mode_light">خفيف (45 هرتز)</string>
+    <string name="device_info_software_title">معلومات ZineROM</string>
+    <string name="zinerom_xda_title">موضوع XDA</string>
+    <string name="zinerom_xda_summary">افتح موضوع ZineROM الرسمي على منتدى XDA</string>
+    <string name="zinerom_xda_url">https://xdaforums.com/t/rom-one-ui-7-s23-port-a528b-zinerom-v4-2-galaxy-a52s-5g.4813790/</string>
 </resources>
