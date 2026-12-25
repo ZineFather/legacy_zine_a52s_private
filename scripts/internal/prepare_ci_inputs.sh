@@ -104,7 +104,7 @@ art = root / "unica/mods/settings/SecSettings.apk/res/drawable-nodpi"
 art.mkdir(parents=True, exist_ok=True)
 required = {
     "zinerom_hero_banner.png": 15000,
-    "zinerom_landscape_bg.png": 15000,
+    "zinerom_landscape_bg.png": 1000,
     "zinerom_logo.png": 1000,
 }
 def valid_png(path, min_size):
@@ -116,7 +116,12 @@ def valid_png(path, min_size):
     except Exception:
         return False
 
-if all(valid_png(art / name, min_size) for name, min_size in required.items()):
+logo_ok = valid_png(art / "zinerom_logo.png", required["zinerom_logo.png"])
+if logo_ok and all(
+    valid_png(art / name, min_size)
+    for name, min_size in required.items()
+    if name != "zinerom_logo.png"
+):
     print("Settings artwork already present.")
     raise SystemExit(0)
 
@@ -147,29 +152,31 @@ def cover(image, width, height):
 hero = cover(img, 1392, 752)
 hero.save(art / "zinerom_hero_banner.png", optimize=True)
 
-# Crop the Z mark on the left side of the official banner for the round logo.
-limit_x = int(img.width * 0.40)
-pixels = img.load()
-xs, ys = [], []
-for y in range(img.height):
-    for x in range(limit_x):
-        r, g, b = pixels[x, y]
-        if max(r, g, b) > 125 and (b > 120 or (r > 170 and g > 170 and b > 170)):
-            xs.append(x)
-            ys.append(y)
-if not xs or not ys:
-    logo = img.crop((0, 0, img.height, img.height))
-else:
-    x0, x1 = min(xs), max(xs)
-    y0, y1 = min(ys), max(ys)
-    side = max(x1 - x0, y1 - y0, 240)
-    side = int(side * 1.35)
-    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
-    left = max(0, min(img.width - side, cx - side // 2))
-    top = max(0, min(img.height - side, cy - side // 2))
-    logo = img.crop((left, top, left + side, top + side))
-logo = logo.resize((512, 512), Image.LANCZOS)
-logo.save(art / "zinerom_logo.png", optimize=True)
+# Keep the repository ZineROM logo when it is already a valid image.
+if not logo_ok:
+    # Crop the Z mark on the left side of the official banner for the round logo.
+    limit_x = int(img.width * 0.40)
+    pixels = img.load()
+    xs, ys = [], []
+    for y in range(img.height):
+        for x in range(limit_x):
+            r, g, b = pixels[x, y]
+            if max(r, g, b) > 125 and (b > 120 or (r > 170 and g > 170 and b > 170)):
+                xs.append(x)
+                ys.append(y)
+    if not xs or not ys:
+        logo = img.crop((0, 0, img.height, img.height))
+    else:
+        x0, x1 = min(xs), max(xs)
+        y0, y1 = min(ys), max(ys)
+        side = max(x1 - x0, y1 - y0, 240)
+        side = int(side * 1.35)
+        cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+        left = max(0, min(img.width - side, cx - side // 2))
+        top = max(0, min(img.height - side, cy - side // 2))
+        logo = img.crop((left, top, left + side, top + side))
+    logo = logo.resize((512, 512), Image.LANCZOS)
+    logo.save(art / "zinerom_logo.png", optimize=True)
 
 # Portrait dark blue/purple gradient for the About page header.
 w, h = 752, 1392

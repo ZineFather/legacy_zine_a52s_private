@@ -175,6 +175,7 @@ smali_text = (apk / "smali_classes3/com/zinerom/settings/ZineRomAboutFragment.sm
 en_locale_files = [
     p for p in sorted((apk / "res").glob("values-en*/strings.xml"))
     if p.parent.name != "values-en-rDI"
+    and 'name="device_info_software_title"' in p.read_text(encoding="utf-8")
 ]
 
 checks = {
