@@ -98,6 +98,23 @@ def merge_strings(src_xml, dst_xml):
 merge_strings(mod / "res/values/strings.xml", apk / "res/values/strings.xml")
 merge_strings(mod / "res/values-ar/strings.xml", apk / "res/values-ar/strings.xml")
 
+# Locale resources take precedence over the default values folder, so rename
+# the Software information title in every English locale that defines it.
+for strings_xml in sorted((apk / "res").glob("values-en*/strings.xml")):
+    if strings_xml.parent.name == "values-en-rDI":
+        continue
+    locale_text = strings_xml.read_text(encoding="utf-8")
+    if 'name="device_info_software_title"' not in locale_text:
+        continue
+    locale_text = re.sub(
+        r'(<string\s+name="device_info_software_title"[^>]*>).*?(</string>)',
+        r'\g<1>ZineROM information\g<2>',
+        locale_text,
+        flags=re.S,
+    )
+    strings_xml.write_text(locale_text, encoding="utf-8")
+    print(f"Updated device_info_software_title in {strings_xml.relative_to(apk)}")
+
 # Insert the ZineROM hero banner at the top of the main Settings homepage.
 xml_dir = apk / "res/xml"
 candidates = []
@@ -155,6 +172,10 @@ about_text = (apk / "res/xml/zinerom_about_settings.xml").read_text(encoding="ut
 ota_text = (apk / "res/xml/zinerom_ota_settings.xml").read_text(encoding="utf-8")
 refresh_text = (apk / "res/xml/zinerom_refresh_settings.xml").read_text(encoding="utf-8")
 smali_text = (apk / "smali_classes3/com/zinerom/settings/ZineRomAboutFragment.smali").read_text(encoding="utf-8")
+en_locale_files = [
+    p for p in sorted((apk / "res").glob("values-en*/strings.xml"))
+    if p.parent.name != "values-en-rDI"
+]
 
 checks = {
     "banner preference": "zinerom_about" in top_xml.read_text(encoding="utf-8"),
@@ -164,6 +185,9 @@ checks = {
     "OTA fragment": (apk / "smali_classes3/com/zinerom/settings/ZineRomOtaFragment.smali").is_file(),
     "OTA inner classes": len(list((apk / "smali_classes3/com/zinerom/settings").glob("ZineRomOtaFragment$*.smali"))) >= 12,
     "English strings": "About ZineROM" in en_text,
+    "Software info title in English locales": len(en_locale_files) >= 3 and all(
+        "ZineROM information" in p.read_text(encoding="utf-8") for p in en_locale_files
+    ),
     "OTA English strings": "Software Updates" in en_text,
     "Arabic strings": "حول ZineROM" in ar_text,
     "Arabic support group": "مجموعة الدعم" in ar_text,
@@ -189,6 +213,8 @@ checks = {
     "telegram group URL": links.get("TELEGRAM_GROUP_URL", "") in en_text,
     "updates channel URL": links.get("UPDATES_CHANNEL_URL", "") in en_text,
     "report bug URL": links.get("REPORT_BUG_URL", "") in en_text,
+    "XDA thread URL": links.get("XDA_THREAD_URL", "") in en_text,
+    "XDA entry in about page": "zinerom_xda_thread" in about_text,
     "no old Telegram link": ("custom" + "romguy") not in en_text and ("custom" + "romguy") not in ar_text and ("custom" + "romguy") not in smali_text,
 }
 failed = [name for name, ok in checks.items() if not ok]
