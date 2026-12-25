@@ -74,4 +74,8 @@
     <string name="zinerom_refresh_mode_native">Native (60 Hz)</string>
     <string name="zinerom_refresh_mode_touch">Touch (120 Hz on touch, 60 Hz idle)</string>
     <string name="zinerom_refresh_mode_light">Light (45 Hz)</string>
+    <string name="device_info_software_title">ZineROM information</string>
+    <string name="zinerom_xda_title">XDA Thread</string>
+    <string name="zinerom_xda_summary">Open the official ZineROM thread on XDA Forums</string>
+    <string name="zinerom_xda_url">https://xdaforums.com/t/rom-one-ui-7-s23-port-a528b-zinerom-v4-2-galaxy-a52s-5g.4813790/</string>
 </resources>
