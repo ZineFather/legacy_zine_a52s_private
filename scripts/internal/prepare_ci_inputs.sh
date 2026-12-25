@@ -102,21 +102,21 @@ from pathlib import Path
 root = Path(".")
 art = root / "unica/mods/settings/SecSettings.apk/res/drawable-nodpi"
 art.mkdir(parents=True, exist_ok=True)
-required = [
-    "zinerom_hero_banner.png",
-    "zinerom_landscape_bg.png",
-    "zinerom_logo.png",
-]
-def valid_png(path):
+required = {
+    "zinerom_hero_banner.png": 15000,
+    "zinerom_landscape_bg.png": 15000,
+    "zinerom_logo.png": 1000,
+}
+def valid_png(path, min_size):
     try:
-        if path.stat().st_size < 15000:
+        if path.stat().st_size < min_size:
             return False
         with path.open("rb") as fh:
             return fh.read(8) == b"\x89PNG\r\n\x1a\n"
     except Exception:
         return False
 
-if all(valid_png(art / name) for name in required):
+if all(valid_png(art / name, min_size) for name, min_size in required.items()):
     print("Settings artwork already present.")
     raise SystemExit(0)
 
