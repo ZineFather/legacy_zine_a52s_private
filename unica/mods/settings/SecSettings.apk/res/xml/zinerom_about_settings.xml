@@ -75,6 +75,9 @@
             android:fragment="com.zinerom.settings.ZineRomOtaFragment" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/zinerom_links_category">
+        <Preference android:key="zinerom_xda_thread" android:title="@string/zinerom_xda_title" android:summary="@string/zinerom_xda_summary">
+            <intent android:action="android.intent.action.VIEW" android:data="@string/zinerom_xda_url" />
+        </Preference>
         <Preference
             android:key="zinerom_support_group"
             android:title="@string/zinerom_support_group_title"
