@@ -34,10 +34,7 @@ ui_print() {
 }
 
 cleanup() {
-    if [ -n "$OLD_MOUNT" ] && [ -d "$OLD_MOUNT" ]; then
-        umount "$OLD_MOUNT/system" 2>/dev/null
-        umount "$OLD_MOUNT/vendor" 2>/dev/null
-    fi
+    release_partitions
     [ -n "$TMP_WORK" ] && rm -rf "$TMP_WORK"
 }
 
@@ -218,6 +215,23 @@ mount_old_partitions() {
             OLD_VENDOR="$(find_vendor_prop_dir "$OLD_MOUNT/vendor" 2>/dev/null)"
         fi
     fi
+}
+
+release_partitions() {
+    # Release every mount that we or recovery may have created on the dynamic
+    # super partitions. update_dynamic_partitions() cannot unmap a dm device
+    # while its filesystem is still mounted, so all of these must be gone.
+    local mp
+    for mp in \
+        "$OLD_MOUNT/system" "$OLD_MOUNT/vendor" "$OLD_MOUNT/product" "$OLD_MOUNT/odm" \
+        /system /system_root /vendor /product /odm /system_ext \
+        /vendor_dlkm /system_dlkm /odm_dlkm \
+        /system/system /system/vendor /system_root/system /system_root/vendor; do
+        while grep -q " ${mp} " /proc/mounts 2>/dev/null; do
+            umount "$mp" 2>/dev/null || umount -l "$mp" 2>/dev/null || break
+        done
+    done
+    sync 2>/dev/null || true
 }
 
 check_partition_layout() {
@@ -564,10 +578,9 @@ if [ "$ROOT_CHOICE" = "yes" ]; then
     prepare_root
 fi
 
-# Release any partitions we mounted for dirty-flash detection so the bundled
-# updater can unmap and rewrite dynamic partition metadata.
-umount "$OLD_MOUNT/system" 2>/dev/null
-umount "$OLD_MOUNT/vendor" 2>/dev/null
+# Release every partition we or recovery mounted on the dynamic super partitions
+# so the bundled updater can unmap and rewrite dynamic partition metadata.
+release_partitions
 
 # Extract and run the bundled edify updater.
 unzip -p "$ZIP" 'META-INF/com/google/android/updater' > "$TMP_WORK/updater" 2>/dev/null
