@@ -597,7 +597,7 @@ SIGN_IMAGE_WITH_AVB()
 [ -d "$TMP_DIR" ] && rm -rf "$TMP_DIR"
 mkdir -p "$TMP_DIR/META-INF/com/google/android"
 cp -a "$SRC_DIR/prebuilts/bootable/deprecated-ota/updater" "$TMP_DIR/META-INF/com/google/android/updater"
-cp -a "$SRC_DIR/scripts/internal/zinerom_update_binary.sh" "$TMP_DIR/META-INF/com/google/android/update-binary"
+cp -a "$SRC_DIR/prebuilts/bootable/deprecated-ota/updater" "$TMP_DIR/META-INF/com/google/android/update-binary"
 chmod 0755 "$TMP_DIR/META-INF/com/google/android/updater" "$TMP_DIR/META-INF/com/google/android/update-binary"
 
 LOG_STEP_IN "- Building OS partitions"
